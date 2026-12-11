@@ -24,7 +24,18 @@ internal sealed class GaugeTextFormat : IEquatable<GaugeTextFormat>
             return Default;
         }
 
-        return format.Contains('{', StringComparison.Ordinal) ? new GaugeTextFormat(null, CompositeFormat.Parse(format)) : new GaugeTextFormat(format, null);
+        if (!format.Contains('{', StringComparison.Ordinal))
+        {
+            return new GaugeTextFormat(format, null);
+        }
+
+        var composite = CompositeFormat.Parse(format);
+        if (composite.MinimumArgumentCount > 1)
+        {
+            throw new FormatException("The composite format can refer only to the value as {0}.");
+        }
+
+        return new GaugeTextFormat(null, composite);
     }
 
     public string Format<T>(T value, IFormatProvider provider)

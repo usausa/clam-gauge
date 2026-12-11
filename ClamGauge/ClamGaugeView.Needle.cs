@@ -77,7 +77,7 @@ public partial class ClamGaugeView
 
     private void MoveNeedle(double value)
     {
-        if (disposed || !displayValueInitialized || (AnimationDuration <= 0) || (Handler is null))
+        if (disposed || !displayValueInitialized || (AnimationDuration <= 0) || (Handler is null) || !Double.IsFinite(DisplayValue) || !Double.IsFinite(value))
         {
             displayValueInitialized = true;
             this.AbortAnimation(NeedleAnimationName);

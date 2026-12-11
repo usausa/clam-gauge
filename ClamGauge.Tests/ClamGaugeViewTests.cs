@@ -123,7 +123,8 @@ public sealed class ClamGaugeViewTests
     public void ValueIsShownAtOnceWhileTheViewIsNotAttached()
     {
         // Act
-        using var view = new ClamGaugeView { Value = 40 };
+        using var view = new ClamGaugeView();
+        view.Value = 40;
 
         // Assert
         Assert.Equal(40, view.DisplayValue);
@@ -190,7 +191,7 @@ public sealed class ClamGaugeViewTests
                 continue;
             }
 
-            var value = CreateDistinctValue(type, index);
+            var value = (name == nameof(ClamGaugeView.SweepAngle)) ? 100d + index : CreateDistinctValue(type, index);
             view.SetValue(GetBindableProperties()[name], value);
             var stateType = typeof(GaugeRenderState).GetProperty(name)!.PropertyType;
             expected[name] = ((value is double number) && (stateType == typeof(float))) ? (float)number : value;
@@ -216,10 +217,8 @@ public sealed class ClamGaugeViewTests
     public void DoubleValuesFromCodeResourcesAndStylesAreApplied()
     {
         // Arrange
-        using var view = new ClamGaugeView
-        {
-            Resources = new ResourceDictionary { ["LabelSize"] = 22d }
-        };
+        using var view = new ClamGaugeView();
+        view.Resources = new ResourceDictionary { ["LabelSize"] = 22d };
 
         // Act
         view.SetValue(ClamGaugeView.ValueFontSizeProperty, 14d);
@@ -239,11 +238,62 @@ public sealed class ClamGaugeViewTests
         Assert.Equal(24f, state.UnitFontSize);
     }
 
+    [Fact]
+    public void RangesRejectNull()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        var ranges = view.Ranges;
+
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(() => view.Ranges = null!);
+        Assert.Same(ranges, view.Ranges);
+    }
+
     [Theory]
+    [InlineData(nameof(ClamGaugeView.LabelFormat), "{0:N0")]
+    [InlineData(nameof(ClamGaugeView.LabelFormat), "{1}")]
+    [InlineData(nameof(ClamGaugeView.LabelFormat), "D2")]
+    [InlineData(nameof(ClamGaugeView.LabelFormat), "{0:D2} km")]
+    [InlineData(nameof(ClamGaugeView.ValueFormat), "{0:N0")]
+    [InlineData(nameof(ClamGaugeView.ValueFormat), "{1}")]
+    [InlineData(nameof(ClamGaugeView.ValueFormat), "D2")]
+    [InlineData(nameof(ClamGaugeView.ValueFormat), "{0:D2} km")]
+    public void FormatsThatCannotFormatANumberAreRejected(string name, string format)
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        var property = GetBindableProperties()[name];
+        var current = view.GetValue(property);
+
+        // Act & Assert
+        Assert.Throws<FormatException>(() => view.SetValue(property, format));
+        Assert.Equal(current, view.GetValue(property));
+    }
+
+    [Theory]
+    [InlineData(nameof(ClamGaugeView.LabelFormat))]
+    [InlineData(nameof(ClamGaugeView.ValueFormat))]
+    public void FormatsThatFormatANumberAreAccepted(string name)
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        var property = GetBindableProperties()[name];
+
+        // Act & Assert
+        foreach (var format in (string?[])["N2", "0.0#", "{0:N0} km/h", "{0}%", String.Empty, null])
+        {
+            view.SetValue(property, format);
+            Assert.Equal(format, view.GetValue(property));
+        }
+    }
+
+    [Theory]
+    [InlineData(nameof(ClamGaugeView.MinValue))]
+    [InlineData(nameof(ClamGaugeView.MaxValue))]
     [InlineData(nameof(ClamGaugeView.StartAngle))]
-    [InlineData(nameof(ClamGaugeView.SweepAngle))]
     [InlineData(nameof(ClamGaugeView.ValueOffsetY))]
-    public void AnglesAndOffsetAcceptOnlyFiniteValues(string name)
+    public void BoundsStartAngleAndOffsetAcceptOnlyFiniteValues(string name)
     {
         // Arrange
         using var view = new ClamGaugeView();
@@ -255,6 +305,26 @@ public sealed class ClamGaugeViewTests
         // Assert
         Assert.Equal(ConvertTo(property, -90), view.GetValue(property));
         AssertRejected(view, property, Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity);
+    }
+
+    [Fact]
+    public void SweepAngleAcceptsMoreThanZeroUpToAFullCircle()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+
+        // Act
+        view.SweepAngle = 360;
+
+        // Assert
+        Assert.Equal(360, view.SweepAngle);
+
+        // Act
+        view.SweepAngle = 0.5;
+
+        // Assert
+        Assert.Equal(0.5, view.SweepAngle);
+        AssertRejected(view, ClamGaugeView.SweepAngleProperty, 0, -1, -270, 360.0001, 400, Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity);
     }
 
     [Theory]
@@ -323,7 +393,7 @@ public sealed class ClamGaugeViewTests
         Assert.Equal(0, view.AnimationDuration);
     }
 
-    private static object? ConvertTo(BindableProperty property, double value) =>
+    private static object ConvertTo(BindableProperty property, double value) =>
         Convert.ChangeType(value, property.ReturnType, CultureInfo.InvariantCulture);
 
     private static void AssertRejected(ClamGaugeView view, BindableProperty property, params double[] values)

@@ -11,19 +11,21 @@ public sealed class GaugeRendererTests
     public void LabelsPreferTheFormatterThenTheConverterThenTheFormat()
     {
         // Arrange
-        using var view = new ClamGaugeView { LabelFormat = "{0:N0}%" };
+        using var renderer = new GaugeRenderer("sans-serif");
+        using var view = new ClamGaugeView();
+        view.LabelFormat = "{0:N0}%";
 
         // Act & Assert
-        Assert.Equal("40%", GaugeRenderer.FormatLabel(view.CreateRenderState(), 40));
+        Assert.Equal("40%", renderer.FormatLabel(view.CreateRenderState(), 40));
 
         // Act & Assert
         view.LabelConverter = new CompassConverter();
-        Assert.Equal("E", GaugeRenderer.FormatLabel(view.CreateRenderState(), 90));
-        Assert.Equal(String.Empty, GaugeRenderer.FormatLabel(view.CreateRenderState(), 45));
+        Assert.Equal("E", renderer.FormatLabel(view.CreateRenderState(), 90));
+        Assert.Equal(String.Empty, renderer.FormatLabel(view.CreateRenderState(), 45));
 
         // Act & Assert
         view.LabelFormatter = static value => $"<{value.ToString(CultureInfo.InvariantCulture)}>";
-        Assert.Equal("<90>", GaugeRenderer.FormatLabel(view.CreateRenderState(), 90));
+        Assert.Equal("<90>", renderer.FormatLabel(view.CreateRenderState(), 90));
     }
 
     [Fact]
@@ -34,14 +36,17 @@ public sealed class GaugeRendererTests
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         try
         {
-            using var view = new ClamGaugeView { MaxValue = 2000, Value = 1013.4 };
+            using var renderer = new GaugeRenderer("sans-serif");
+            using var view = new ClamGaugeView();
+            view.MaxValue = 2000;
+            view.Value = 1013.4;
 
             // Act & Assert
-            Assert.Equal("1,013.4", GaugeRenderer.FormatValue(view.CreateRenderState()));
+            Assert.Equal("1,013.4", renderer.FormatValue(view.CreateRenderState()));
 
             // Act & Assert
             view.ValueFormat = "{0:N0}";
-            Assert.Equal("1,013", GaugeRenderer.FormatValue(view.CreateRenderState()));
+            Assert.Equal("1,013", renderer.FormatValue(view.CreateRenderState()));
         }
         finally
         {
@@ -57,15 +62,20 @@ public sealed class GaugeRendererTests
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         try
         {
-            using var view = new ClamGaugeView { MaxValue = 2000, Value = 1013.4, LabelFormat = "N1", ValueFormat = "{0:N0} hPa" };
+            using var renderer = new GaugeRenderer("sans-serif");
+            using var view = new ClamGaugeView();
+            view.MaxValue = 2000;
+            view.Value = 1013.4;
+            view.LabelFormat = "N1";
+            view.ValueFormat = "{0:N0} hPa";
 
             // Act & Assert
-            Assert.Equal("40.0", GaugeRenderer.FormatLabel(view.CreateRenderState(), 40));
-            Assert.Equal("1,013 hPa", GaugeRenderer.FormatValue(view.CreateRenderState()));
+            Assert.Equal("40.0", renderer.FormatLabel(view.CreateRenderState(), 40));
+            Assert.Equal("1,013 hPa", renderer.FormatValue(view.CreateRenderState()));
 
             // Act & Assert
             view.ValueFormat = String.Empty;
-            Assert.Equal("1013.4", GaugeRenderer.FormatValue(view.CreateRenderState()));
+            Assert.Equal("1013.4", renderer.FormatValue(view.CreateRenderState()));
         }
         finally
         {
@@ -74,11 +84,62 @@ public sealed class GaugeRendererTests
     }
 
     [Fact]
-    public void PivotHighlightIsLighterAndOpaque()
+    public void ValuesRoundingToZeroHaveNoMinusSign()
+    {
+        // Arrange
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        try
+        {
+            using var renderer = new GaugeRenderer("sans-serif");
+            using var view = new ClamGaugeView();
+            view.MinValue = -100;
+            view.Value = -0.04;
+            view.LabelFormat = "N1";
+
+            // Act & Assert
+            Assert.Equal("0.0", renderer.FormatValue(view.CreateRenderState()));
+            Assert.Equal("0.0", renderer.FormatLabel(view.CreateRenderState(), -0.04));
+            Assert.Equal("0.0", renderer.FormatLabel(view.CreateRenderState(), Double.NegativeZero));
+
+            // Act & Assert
+            view.Value = -0.06;
+            Assert.Equal("-0.1", renderer.FormatValue(view.CreateRenderState()));
+
+            // Act & Assert
+            view.ValueFormat = "{0:N0} km/h";
+            view.Value = -0.4;
+            Assert.Equal("0 km/h", renderer.FormatValue(view.CreateRenderState()));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
+    public void PivotHighlightIsLighterWithTheSameAlpha()
     {
         // Act & Assert
         Assert.Equal(new SKColor(255, 90, 80), GaugeRenderer.GetPivotHighlight(new SKColor(0xCC, 0x28, 0x28)));
-        Assert.Equal(new SKColor(80, 50, 40), GaugeRenderer.GetPivotHighlight(new SKColor(0, 0, 0, 128)));
+        Assert.Equal(new SKColor(80, 50, 40, 128), GaugeRenderer.GetPivotHighlight(new SKColor(0, 0, 0, 128)));
+        Assert.Equal(0, GaugeRenderer.GetPivotHighlight(SKColors.Transparent).Alpha);
+    }
+
+    [Fact]
+    public void RangeColorsAreTakenAtTheVisibleEnds()
+    {
+        // Arrange
+        var scale = new GaugeScale(0, 100, 225, 270);
+        var red = Colors.Red.ToSKColor();
+        var blue = Colors.Blue.ToSKColor();
+
+        // Act & Assert
+        Assert.Equal((new SKColor(170, 0, 85), new SKColor(85, 0, 170)), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = -100, EndValue = 200, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
+        Assert.Equal((red, blue), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = 20, EndValue = 80, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
+        Assert.Equal((red, blue), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = Double.NegativeInfinity, EndValue = Double.PositiveInfinity, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
+        Assert.Equal((new SKColor(128, 0, 128), new SKColor(128, 0, 128)), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = Double.MinValue, EndValue = Double.MaxValue, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
+        Assert.Equal((red, red), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = -100, EndValue = 200, StartColor = Colors.Red }, scale));
     }
 
     [Fact]
@@ -114,7 +175,9 @@ public sealed class GaugeRendererTests
     public void NothingIsDrawnWithoutAScaleOrARadius()
     {
         // Arrange
-        using var view = new ClamGaugeView { Value = 50, GaugeBackgroundStartColor = Colors.Black };
+        using var view = new ClamGaugeView();
+        view.Value = 50;
+        view.GaugeBackgroundStartColor = Colors.Black;
         using var renderer = new GaugeRenderer(view.FontFamily);
         using var surface = SKSurface.Create(new SKImageInfo(Size, Size));
         renderer.Render(surface.Canvas, Size, Size, view.CreateRenderState());
@@ -136,10 +199,66 @@ public sealed class GaugeRendererTests
     }
 
     [Fact]
+    public void ZeroThicknessesAndEmptyArcsDrawNothing()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        view.BezelOuterThickness = 0;
+        view.BezelInnerThickness = 0;
+        view.ArcInnerExtent = 0.8;
+        view.ArcOuterExtent = 0.8;
+        view.MajorTickThickness = 0;
+        view.MinorTickThickness = 0;
+        view.LabelInterval = 0;
+        view.ValueVisible = false;
+        view.NeedleLeftColor = Colors.Transparent;
+        view.NeedleRightColor = Colors.Transparent;
+        view.PivotColor = Colors.Transparent;
+
+        // Act
+        using var empty = Render(view);
+        view.ArcInnerExtent = 0.9;
+        using var inverted = Render(view);
+        view.Ranges.Add(new GaugeRange { StartValue = 0, EndValue = 50, StartColor = Colors.Red, EndColor = Colors.Blue });
+        using var ranged = Render(view);
+
+        // Assert
+        Assert.True(IsBlank(empty));
+        Assert.True(IsBlank(inverted));
+        Assert.True(IsBlank(ranged));
+    }
+
+    [Theory]
+    [InlineData(Double.NaN)]
+    [InlineData(Double.PositiveInfinity)]
+    [InlineData(Double.NegativeInfinity)]
+    public void NonFiniteValuesDrawNoNeedleAndNoValue(double value)
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        view.Value = value;
+        view.Unit = "km/h";
+        using var empty = new ClamGaugeView();
+        empty.ValueVisible = false;
+        empty.NeedleLeftColor = Colors.Transparent;
+        empty.NeedleRightColor = Colors.Transparent;
+
+        // Act
+        using var drawn = Render(view);
+        using var expected = Render(empty);
+
+        // Assert
+        Assert.Equal(expected.Pixels, drawn.Pixels);
+    }
+
+    [Fact]
     public void TextIsShapedByTheFontResolverOnceForRepeatedFrames()
     {
         // Arrange
-        using var view = new ClamGaugeView { Value = 60, Unit = "回転/分", LabelFormatter = static value => $"{value:N0}℃" };
+        using var view = new ClamGaugeView();
+        view.Value = 60;
+        view.Unit = "回転/分";
+        view.LabelFormatter = static value => $"{value:N0}℃";
         using var renderer = new GaugeRenderer(view.FontFamily);
         using var surface = SKSurface.Create(new SKImageInfo(Size, Size));
 
@@ -154,11 +273,99 @@ public sealed class GaugeRendererTests
     }
 
     [Fact]
+    public void RepeatedFramesDoNotAllocate()
+    {
+        // Arrange
+        using var view = new TestGaugeView();
+        view.Value = 60;
+        view.Unit = "km/h";
+        view.GaugeBackgroundStartColor = Colors.Navy;
+        view.GaugeBackgroundEndColor = Colors.White;
+        view.Ranges.Add(new GaugeRange { StartValue = 0, EndValue = 80, StartColor = Colors.Green, EndColor = Colors.Yellow });
+        view.Ranges.Add(new GaugeRange { StartValue = 80, EndValue = 100, StartColor = Colors.Red });
+        view.Resize();
+        var info = new SKImageInfo(Size, Size);
+        using var surface = SKSurface.Create(info);
+        var args = new SKPaintSurfaceEventArgs(surface, info);
+
+        // Act
+        var allocated = MeasureFrames(view, args);
+
+        // Assert
+        Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public void MovingNeedleFramesDoNotAllocate()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        view.ValueVisible = false;
+        view.ArcEndColor = Colors.Red;
+        using var renderer = new GaugeRenderer(view.FontFamily);
+        using var surface = SKSurface.Create(new SKImageInfo(Size, Size));
+        var state = view.CreateRenderState();
+
+        // Act
+        var allocated = MeasureMovingNeedle(renderer, surface.Canvas, state);
+
+        // Assert
+        Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public void ChangesAfterAFrameAreDrawnInTheNextFrame()
+    {
+        // Arrange
+        using var view = new TestGaugeView();
+        view.GaugeBackgroundStartColor = Colors.Navy;
+        view.Resize();
+        using var first = view.Snapshot();
+
+        // Act
+        view.GaugeBackgroundStartColor = Colors.Teal;
+        using var solid = view.Snapshot();
+        view.GaugeBackgroundEndColor = Colors.Black;
+        using var dark = view.Snapshot();
+        view.GaugeBackgroundEndColor = Colors.White;
+        using var light = view.Snapshot();
+
+        // Assert
+        Assert.Equal(Colors.Navy.ToSKColor(), Pixel(first, 180, 0.9f));
+        Assert.Equal(Colors.Teal.ToSKColor(), Pixel(solid, 180, 0.9f));
+        Assert.True(Pixel(light, 135, 0.3f).Red > Pixel(dark, 135, 0.3f).Red);
+    }
+
+    [Fact]
+    public void FormatAndRangeChangesAfterAFrameAreDrawnInTheNextFrame()
+    {
+        // Arrange
+        using var view = new TestGaugeView();
+        view.Value = 60;
+        view.Resize();
+        using var first = view.Snapshot();
+
+        // Act
+        view.LabelFormat = "{0:N0}%";
+        using var labels = view.Snapshot();
+        view.ValueFormat = "{0:N0}%";
+        using var value = view.Snapshot();
+        view.Ranges = [new GaugeRange { StartValue = 0, EndValue = 100, StartColor = Colors.Red }];
+        using var ranges = view.Snapshot();
+
+        // Assert
+        Assert.NotEqual(first.Pixels, labels.Pixels);
+        Assert.NotEqual(labels.Pixels, value.Pixels);
+        Assert.NotEqual(value.Pixels, ranges.Pixels);
+    }
+
+    [Fact]
     public void BackgroundFillsTheDialAndLeavesTheCornersTransparent()
     {
         // Arrange
         var background = Color.FromArgb("#123456");
-        using var view = new ClamGaugeView { GaugeBackgroundStartColor = background };
+        using var view = new ClamGaugeView();
+        view.GaugeBackgroundStartColor = background;
 
         // Act
         using var bitmap = Render(view);
@@ -172,16 +379,14 @@ public sealed class GaugeRendererTests
     public void GradientBackgroundRunsFromTheTopLeft()
     {
         // Arrange
-        using var view = new ClamGaugeView
-        {
-            Value = 50,
-            GaugeBackgroundStartColor = Colors.Black,
-            GaugeBackgroundEndColor = Colors.White,
-            MajorTickInterval = 0,
-            MinorTickInterval = 0,
-            LabelInterval = 0,
-            ValueVisible = false
-        };
+        using var view = new ClamGaugeView();
+        view.Value = 50;
+        view.GaugeBackgroundStartColor = Colors.Black;
+        view.GaugeBackgroundEndColor = Colors.White;
+        view.MajorTickInterval = 0;
+        view.MinorTickInterval = 0;
+        view.LabelInterval = 0;
+        view.ValueVisible = false;
 
         // Act
         using var bitmap = Render(view);
@@ -194,7 +399,8 @@ public sealed class GaugeRendererTests
     public void RangesReplaceTheArcFill()
     {
         // Arrange
-        using var view = new ClamGaugeView { ArcTrackColor = Colors.Transparent };
+        using var view = new ClamGaugeView();
+        view.ArcTrackColor = Colors.Transparent;
         var state = view.CreateRenderState();
         var scale = new GaugeScale(state.MinValue, state.MaxValue, state.StartAngle, state.SweepAngle);
         var arc = (state.ArcInnerExtent + state.ArcOuterExtent) / 2;
@@ -215,17 +421,88 @@ public sealed class GaugeRendererTests
     }
 
     [Fact]
+    public void RangeGradientsShowTheColorsAtTheVisibleEnds()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        view.ArcTrackColor = Colors.Transparent;
+        view.Ranges.Add(new GaugeRange { StartValue = -100, EndValue = 200, StartColor = Colors.Red, EndColor = Colors.Blue });
+        var state = view.CreateRenderState();
+        var scale = new GaugeScale(state.MinValue, state.MaxValue, state.StartAngle, state.SweepAngle);
+        var arc = (state.ArcInnerExtent + state.ArcOuterExtent) / 2;
+
+        // Act
+        using var bitmap = Render(view);
+
+        // Assert
+        AssertNear(new SKColor(170, 0, 85), Pixel(bitmap, scale.ToAngle(1), arc));
+        AssertNear(new SKColor(85, 0, 170), Pixel(bitmap, scale.ToAngle(99), arc));
+    }
+
+    [Fact]
+    public void FullCircleGradientsRunFromTheStartColorToTheEndColor()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        view.StartAngle = 0;
+        view.SweepAngle = 360;
+        view.ArcTrackColor = Colors.Transparent;
+        view.ArcStartColor = Colors.Red;
+        view.ArcEndColor = Colors.Blue;
+        var state = view.CreateRenderState();
+        var scale = new GaugeScale(state.MinValue, state.MaxValue, state.StartAngle, state.SweepAngle);
+        var arc = (state.ArcInnerExtent + state.ArcOuterExtent) / 2;
+
+        // Act
+        using var filled = Render(view);
+        view.Ranges.Add(new GaugeRange { StartValue = 0, EndValue = 100, StartColor = Colors.Red, EndColor = Colors.Blue });
+        using var ranged = Render(view);
+
+        // Assert
+        AssertNear(Colors.Red.ToSKColor(), Pixel(filled, scale.ToAngle(1), arc));
+        AssertNear(Colors.Blue.ToSKColor(), Pixel(filled, scale.ToAngle(99), arc));
+        AssertNear(Colors.Red.ToSKColor(), Pixel(ranged, scale.ToAngle(1), arc));
+        AssertNear(Colors.Blue.ToSKColor(), Pixel(ranged, scale.ToAngle(99), arc));
+    }
+
+    [Fact]
+    public void LabelsAtTheEndOfAFullCircleAreSkippedWhenTheyMeetTheFirst()
+    {
+        // Arrange
+        var labels = new List<double>();
+        using var view = new ClamGaugeView();
+        view.MaxValue = 360;
+        view.StartAngle = 0;
+        view.SweepAngle = 360;
+        view.LabelInterval = 90;
+        view.LabelFormatter = value =>
+        {
+            labels.Add(value);
+            return "N";
+        };
+
+        // Act
+        using var full = Render(view);
+        var fullLabels = labels.ToArray();
+        labels.Clear();
+        view.SweepAngle = 270;
+        using var partial = Render(view);
+
+        // Assert
+        Assert.Equal([0d, 90, 180, 270], fullLabels);
+        Assert.Equal([0d, 90, 180, 270, 360], labels);
+    }
+
+    [Fact]
     public void NeedleHalvesHaveTheirOwnColors()
     {
         // Arrange
-        using var view = new ClamGaugeView
-        {
-            StartAngle = 0,
-            SweepAngle = 360,
-            ValueVisible = false,
-            NeedleLeftColor = Colors.Blue,
-            NeedleRightColor = Colors.Lime
-        };
+        using var view = new ClamGaugeView();
+        view.StartAngle = 0;
+        view.SweepAngle = 360;
+        view.ValueVisible = false;
+        view.NeedleLeftColor = Colors.Blue;
+        view.NeedleRightColor = Colors.Lime;
 
         // Act
         using var bitmap = Render(view);
@@ -237,6 +514,28 @@ public sealed class GaugeRendererTests
         Assert.Equal(Colors.Lime.ToSKColor(), bitmap.GetPixel((Size / 2) + 1, (Size / 2) - 30));
     }
 
+    [Fact]
+    public void NeedleKeepsItsAngleOnScalesFarFromZero()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        view.MinValue = 1e8;
+        view.MaxValue = 1e8 + 100;
+        view.Value = 1e8 + 50;
+        view.MajorTickInterval = 0;
+        view.MinorTickInterval = 0;
+        view.LabelInterval = 0;
+        view.ValueVisible = false;
+        view.NeedleLeftColor = Colors.Blue;
+        view.NeedleRightColor = Colors.Lime;
+
+        // Act
+        using var bitmap = Render(view);
+
+        // Assert
+        Assert.Equal(Colors.Lime.ToSKColor(), bitmap.GetPixel(Size / 2, (Size / 2) - 80));
+    }
+
     private static SKBitmap Render(ClamGaugeView view)
     {
         using var renderer = new GaugeRenderer(view.FontFamily);
@@ -246,11 +545,31 @@ public sealed class GaugeRendererTests
         return SKBitmap.FromImage(image);
     }
 
+    private static long MeasureFrames(TestGaugeView view, SKPaintSurfaceEventArgs args) =>
+        GaugeAllocation.Measure(() => view.Paint(args));
+
+    private static long MeasureMovingNeedle(GaugeRenderer renderer, SKCanvas canvas, GaugeRenderState state) =>
+        GaugeAllocation.Measure(() =>
+        {
+            state.DisplayValue = (state.DisplayValue + 7) % 100;
+            renderer.Render(canvas, Size, Size, state);
+        });
+
     private static bool IsBlank(SKSurface surface)
     {
         using var image = surface.Snapshot();
         using var bitmap = SKBitmap.FromImage(image);
-        return bitmap.Pixels.All(static pixel => pixel.Alpha == 0);
+        return IsBlank(bitmap);
+    }
+
+    private static bool IsBlank(SKBitmap bitmap) => bitmap.Pixels.All(static pixel => pixel.Alpha == 0);
+
+    private static void AssertNear(SKColor expected, SKColor actual)
+    {
+        Assert.InRange(actual.Red - expected.Red, -4, 4);
+        Assert.InRange(actual.Green - expected.Green, -4, 4);
+        Assert.InRange(actual.Blue - expected.Blue, -4, 4);
+        Assert.Equal(expected.Alpha, actual.Alpha);
     }
 
     // Pixel at an angle clockwise from 12 o'clock and an extent of the radius inside the default bezels

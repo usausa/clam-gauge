@@ -14,10 +14,24 @@ internal sealed class GaugeRenderer : IDisposable
     private const float BackgroundOverlap = 1.5f;
 
     private readonly FontResolver fonts;
+    private readonly SKPaint paint = new() { IsAntialias = true };
+    private readonly SKColor[] gradientColors = new SKColor[2];
+    private readonly GaugeShaderSlot backgroundShader = new();
+    private readonly GaugeShaderSlot bezelOuterShader = new();
+    private readonly GaugeShaderSlot bezelInnerShader = new();
+    private readonly GaugeShaderSlot arcShader = new();
+    private readonly List<GaugeShaderSlot> rangeShaders = [];
+    private readonly GaugeShaderSlot pivotShader = new();
     private readonly Dictionary<double, string> formattedLabels = [];
     private (GaugeTextFormat? Format, CultureInfo? Culture, double MinValue, double MaxValue, double Interval) formattedLabelsKey;
     private (double Value, GaugeTextFormat? Format, CultureInfo? Culture) formattedValueKey;
     private string formattedValue = String.Empty;
+    private (GaugeTextFormat? Format, CultureInfo? Culture) zeroTextKey;
+    private string negativeZeroText = String.Empty;
+    private string zeroText = String.Empty;
+    private (float EndRadius, float StartHalfWidth, float EndHalfWidth) needleKey;
+    private SKPath? leftNeedle;
+    private SKPath? rightNeedle;
 
     public int Measurements => fonts.Measurements;
 
@@ -26,9 +40,26 @@ internal sealed class GaugeRenderer : IDisposable
         fonts = new FontResolver(fontFamily);
     }
 
-    public void Dispose() => fonts.Dispose();
+    public void Dispose()
+    {
+        fonts.Dispose();
+        paint.Dispose();
+        backgroundShader.Dispose();
+        bezelOuterShader.Dispose();
+        bezelInnerShader.Dispose();
+        arcShader.Dispose();
+        pivotShader.Dispose();
+        foreach (var slot in rangeShaders)
+        {
+            slot.Dispose();
+        }
 
-    public static string FormatLabel(GaugeRenderState state, double value)
+        rangeShaders.Clear();
+        leftNeedle?.Dispose();
+        rightNeedle?.Dispose();
+    }
+
+    public string FormatLabel(GaugeRenderState state, double value)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (state.LabelFormatter is { } formatter)
@@ -41,17 +72,29 @@ internal sealed class GaugeRenderer : IDisposable
             return converter.Convert(value, typeof(string), null, CultureInfo.CurrentCulture) as string ?? String.Empty;
         }
 
-        return state.LabelFormat.Format(value, CultureInfo.CurrentCulture);
+        return FormatNumber(state.LabelFormat, value);
     }
 
-    public static string FormatValue(GaugeRenderState state)
+    public string FormatValue(GaugeRenderState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return state.ValueFormat.Format(state.DisplayValue, CultureInfo.CurrentCulture);
+        return FormatNumber(state.ValueFormat, state.DisplayValue);
     }
 
     public static SKColor GetPivotHighlight(SKColor color) =>
-        new((byte)Math.Min(color.Red + 80, 255), (byte)Math.Min(color.Green + 50, 255), (byte)Math.Min(color.Blue + 40, 255));
+        new((byte)Math.Min(color.Red + 80, 255), (byte)Math.Min(color.Green + 50, 255), (byte)Math.Min(color.Blue + 40, 255), color.Alpha);
+
+    public static (SKColor Start, SKColor End) GetRangeColors(GaugeRange range, GaugeScale scale)
+    {
+        var start = range.StartColor.ToSKColor();
+        if (range.EndColor is not { } rangeEnd)
+        {
+            return (start, start);
+        }
+
+        var end = rangeEnd.ToSKColor();
+        return (start.Lerp(end, GetRangeFraction(range, Math.Max(range.StartValue, scale.MinValue), 0)), start.Lerp(end, GetRangeFraction(range, Math.Min(range.EndValue, scale.MaxValue), 1)));
+    }
 
     public void Render(SKCanvas canvas, float width, float height, GaugeRenderState state)
     {
@@ -72,14 +115,17 @@ internal sealed class GaugeRenderer : IDisposable
         var scale = new GaugeScale(state.MinValue, state.MaxValue, state.StartAngle, state.SweepAngle);
         DrawBackground(canvas, geometry, state);
         DrawBezel(canvas, geometry, state);
-        DrawArcTrack(canvas, geometry, state);
-        if (state.Ranges.Count == 0)
+        if (geometry.ArcThickness > 0)
         {
-            DrawArcFill(canvas, geometry, state);
-        }
-        else
-        {
-            DrawRanges(canvas, geometry, scale, state);
+            DrawArcTrack(canvas, geometry, state);
+            if (state.Ranges.Count == 0)
+            {
+                DrawArcFill(canvas, geometry, state);
+            }
+            else
+            {
+                DrawRanges(canvas, geometry, scale, state);
+            }
         }
 
         DrawTicks(canvas, geometry, scale, state.MinorTickInterval, state.MinorTickInnerExtent, state.MinorTickOuterExtent, state.MinorTickThickness, state.MinorTickColor);
@@ -90,11 +136,64 @@ internal sealed class GaugeRenderer : IDisposable
         DrawPivot(canvas, geometry, state);
     }
 
+    private SKPaint Fill(SKColor color)
+    {
+        paint.Style = SKPaintStyle.Fill;
+        paint.Shader = null;
+        paint.Color = color;
+        return paint;
+    }
+
+    private SKPaint FillShader(SKShader shader)
+    {
+        paint.Style = SKPaintStyle.Fill;
+        paint.Color = SKColors.Black;
+        paint.Shader = shader;
+        return paint;
+    }
+
+    private SKPaint Stroke(float width, SKColor color)
+    {
+        paint.Style = SKPaintStyle.Stroke;
+        paint.StrokeWidth = width;
+        paint.Shader = null;
+        paint.Color = color;
+        return paint;
+    }
+
+    private SKPaint StrokeShader(float width, SKShader shader)
+    {
+        paint.Style = SKPaintStyle.Stroke;
+        paint.StrokeWidth = width;
+        paint.Color = SKColors.Black;
+        paint.Shader = shader;
+        return paint;
+    }
+
+    private SKColor[] GetColors(SKColor startColor, SKColor endColor)
+    {
+        gradientColors[0] = startColor;
+        gradientColors[1] = endColor;
+        return gradientColors;
+    }
+
+    private SKShader GetLinearShader(GaugeShaderSlot slot, float cx, float cy, float radius, SKColor startColor, SKColor endColor)
+    {
+        var key = new GaugeShaderKey(cx, cy, radius, 0, startColor, endColor);
+        return slot.Find(key) ?? slot.Store(key, SKShader.CreateLinearGradient(new SKPoint(cx - radius, cy - radius), new SKPoint(cx + radius, cy + radius), GetColors(startColor, endColor), null, SKShaderTileMode.Clamp));
+    }
+
+    private SKShader GetArcShader(GaugeShaderSlot slot, GaugeGeometry geometry, float startAngle, float sweepAngle, SKColor startColor, SKColor endColor)
+    {
+        var key = new GaugeShaderKey(geometry.CenterX, geometry.CenterY, startAngle, sweepAngle, startColor, endColor);
+        return slot.Find(key) ?? slot.Store(key, AngleHelper.CreateArcGradient(new SKPoint(geometry.CenterX, geometry.CenterY), AngleHelper.ToSkiaAngle(startAngle), sweepAngle, GetColors(startColor, endColor)));
+    }
+
     //--------------------------------------------------------------------------------
     // Face
     //--------------------------------------------------------------------------------
 
-    private static void DrawBackground(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
+    private void DrawBackground(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
     {
         var gradient = state.GaugeBackgroundEndColor.Alpha > 0f;
         if (!gradient && (state.GaugeBackgroundStartColor.Alpha <= 0f))
@@ -105,25 +204,13 @@ internal sealed class GaugeRenderer : IDisposable
         var radius = geometry.Radius + BackgroundOverlap;
         var cx = geometry.CenterX;
         var cy = geometry.CenterY;
-        using var shader = gradient
-            ? SKShader.CreateLinearGradient(new SKPoint(cx - radius, cy - radius), new SKPoint(cx + radius, cy + radius), [state.GaugeBackgroundStartColor.ToSKColor(), state.GaugeBackgroundEndColor.ToSKColor()], null, SKShaderTileMode.Clamp)
-            : null;
-        using var paint = new SKPaint();
-        paint.Style = SKPaintStyle.Fill;
-        paint.IsAntialias = true;
-        if (shader is null)
-        {
-            paint.Color = state.GaugeBackgroundStartColor.ToSKColor();
-        }
-        else
-        {
-            paint.Shader = shader;
-        }
-
-        canvas.DrawCircle(cx, cy, radius, paint);
+        var fill = gradient
+            ? FillShader(GetLinearShader(backgroundShader, cx, cy, radius, state.GaugeBackgroundStartColor.ToSKColor(), state.GaugeBackgroundEndColor.ToSKColor()))
+            : Fill(state.GaugeBackgroundStartColor.ToSKColor());
+        canvas.DrawCircle(cx, cy, radius, fill);
     }
 
-    private static void DrawBezel(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
+    private void DrawBezel(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
     {
         var cx = geometry.CenterX;
         var cy = geometry.CenterY;
@@ -131,54 +218,44 @@ internal sealed class GaugeRenderer : IDisposable
         if (state.BezelOuterThickness > 0)
         {
             var radius = outer - (state.BezelOuterThickness / 2f);
-            DrawRing(canvas, cx, cy, radius, state.BezelOuterThickness, outer, state.BezelOuterStartColor, state.BezelOuterEndColor);
+            DrawRing(canvas, bezelOuterShader, cx, cy, radius, state.BezelOuterThickness, outer, state.BezelOuterStartColor, state.BezelOuterEndColor);
         }
 
         if (state.BezelInnerThickness > 0)
         {
             var radius = outer - state.BezelOuterThickness - (state.BezelInnerThickness / 2f);
-            DrawRing(canvas, cx, cy, radius, state.BezelInnerThickness, radius, state.BezelInnerStartColor, state.BezelInnerEndColor);
+            DrawRing(canvas, bezelInnerShader, cx, cy, radius, state.BezelInnerThickness, radius, state.BezelInnerStartColor, state.BezelInnerEndColor);
         }
     }
 
-    private static void DrawRing(SKCanvas canvas, float cx, float cy, float radius, float thickness, float gradientRadius, Color startColor, Color endColor)
-    {
-        using var shader = SKShader.CreateLinearGradient(new SKPoint(cx - gradientRadius, cy - gradientRadius), new SKPoint(cx + gradientRadius, cy + gradientRadius), [startColor.ToSKColor(), endColor.ToSKColor()], null, SKShaderTileMode.Clamp);
-        using var paint = new SKPaint();
-        paint.Style = SKPaintStyle.Stroke;
-        paint.StrokeWidth = thickness;
-        paint.IsAntialias = true;
-        paint.Shader = shader;
-        canvas.DrawCircle(cx, cy, radius, paint);
-    }
+    private void DrawRing(SKCanvas canvas, GaugeShaderSlot slot, float cx, float cy, float radius, float thickness, float gradientRadius, Color startColor, Color endColor) =>
+        canvas.DrawCircle(cx, cy, radius, StrokeShader(thickness, GetLinearShader(slot, cx, cy, gradientRadius, startColor.ToSKColor(), endColor.ToSKColor())));
 
     //--------------------------------------------------------------------------------
     // Arc
     //--------------------------------------------------------------------------------
 
-    private static void DrawArcTrack(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
+    private void DrawArcTrack(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
     {
         if (state.ArcTrackColor.Alpha <= 0f)
         {
             return;
         }
 
-        using var paint = CreateArcPaint(geometry);
-        paint.Color = state.ArcTrackColor.ToSKColor();
-        DrawArc(canvas, geometry, state.StartAngle, state.SweepAngle, paint);
+        DrawArc(canvas, geometry, state.StartAngle, state.SweepAngle, Stroke(geometry.ArcThickness, state.ArcTrackColor.ToSKColor()));
     }
 
-    private static void DrawArcFill(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
+    private void DrawArcFill(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
     {
         if (state.SweepAngle <= 0)
         {
             return;
         }
 
-        DrawGradientArc(canvas, geometry, state.StartAngle, state.SweepAngle, state.ArcStartColor, state.ArcEndColor);
+        DrawGradientArc(canvas, geometry, arcShader, state.StartAngle, state.SweepAngle, state.ArcStartColor.ToSKColor(), state.ArcEndColor.ToSKColor());
     }
 
-    private static void DrawRanges(SKCanvas canvas, GaugeGeometry geometry, GaugeScale scale, GaugeRenderState state)
+    private void DrawRanges(SKCanvas canvas, GaugeGeometry geometry, GaugeScale scale, GaugeRenderState state)
     {
         var ranges = state.Ranges;
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -187,52 +264,57 @@ internal sealed class GaugeRenderer : IDisposable
             var range = ranges[i];
             if (scale.TryGetArc(range.StartValue, range.EndValue, out var startAngle, out var sweepAngle))
             {
-                DrawGradientArc(canvas, geometry, startAngle, sweepAngle, range.StartColor, range.EndColor ?? range.StartColor);
+                var (startColor, endColor) = GetRangeColors(range, scale);
+                DrawGradientArc(canvas, geometry, GetRangeShader(i), startAngle, sweepAngle, startColor, endColor);
             }
+        }
+
+        for (var i = rangeShaders.Count - 1; i >= ranges.Count; i--)
+        {
+            rangeShaders[i].Dispose();
+            rangeShaders.RemoveAt(i);
         }
     }
 
-    private static void DrawGradientArc(SKCanvas canvas, GaugeGeometry geometry, float startAngle, float sweepAngle, Color startColor, Color endColor)
+    private GaugeShaderSlot GetRangeShader(int index)
     {
-        using var shader = AngleHelper.CreateArcGradient(new SKPoint(geometry.CenterX, geometry.CenterY), AngleHelper.ToSkiaAngle(startAngle), sweepAngle, [startColor.ToSKColor(), endColor.ToSKColor()]);
-        using var paint = CreateArcPaint(geometry);
-        paint.Shader = shader;
-        DrawArc(canvas, geometry, startAngle, sweepAngle, paint);
+        while (rangeShaders.Count <= index)
+        {
+            rangeShaders.Add(new GaugeShaderSlot());
+        }
+
+        return rangeShaders[index];
     }
 
-    private static SKPaint CreateArcPaint(GaugeGeometry geometry) => new()
+    private static float GetRangeFraction(GaugeRange range, double value, float fallback)
     {
-        Style = SKPaintStyle.Stroke,
-        StrokeWidth = geometry.ArcThickness,
-        IsAntialias = true,
-        StrokeCap = SKStrokeCap.Butt
-    };
+        var fraction = ((value / 2) - (range.StartValue / 2)) / ((range.EndValue / 2) - (range.StartValue / 2));
+        return Double.IsFinite(fraction) ? (float)fraction : fallback;
+    }
 
-    private static void DrawArc(SKCanvas canvas, GaugeGeometry geometry, float startAngle, float sweepAngle, SKPaint paint) =>
-        canvas.DrawArc(new SKPoint(geometry.CenterX, geometry.CenterY), geometry.ArcRadius, AngleHelper.ToSkiaAngle(startAngle), sweepAngle, false, paint);
+    private void DrawGradientArc(SKCanvas canvas, GaugeGeometry geometry, GaugeShaderSlot slot, float startAngle, float sweepAngle, SKColor startColor, SKColor endColor) =>
+        DrawArc(canvas, geometry, startAngle, sweepAngle, StrokeShader(geometry.ArcThickness, GetArcShader(slot, geometry, startAngle, sweepAngle, startColor, endColor)));
+
+    private static void DrawArc(SKCanvas canvas, GaugeGeometry geometry, float startAngle, float sweepAngle, SKPaint arcPaint) =>
+        canvas.DrawArc(new SKPoint(geometry.CenterX, geometry.CenterY), geometry.ArcRadius, AngleHelper.ToSkiaAngle(startAngle), sweepAngle, false, arcPaint);
 
     //--------------------------------------------------------------------------------
     // Scale
     //--------------------------------------------------------------------------------
 
-    private static void DrawTicks(SKCanvas canvas, GaugeGeometry geometry, GaugeScale scale, double interval, float innerExtent, float outerExtent, float thickness, Color color)
+    private void DrawTicks(SKCanvas canvas, GaugeGeometry geometry, GaugeScale scale, double interval, float innerExtent, float outerExtent, float thickness, Color color)
     {
-        if (interval <= 0)
+        if ((interval <= 0) || (thickness <= 0))
         {
             return;
         }
 
-        using var paint = new SKPaint();
-        paint.Style = SKPaintStyle.Stroke;
-        paint.StrokeWidth = thickness;
-        paint.IsAntialias = true;
-        paint.Color = color.ToSKColor();
-        paint.StrokeCap = SKStrokeCap.Butt;
-        var count = scale.GetMarkCount(interval);
-        for (var i = 0; i < count; i++)
+        var tickPaint = Stroke(thickness, color.ToSKColor());
+        var marks = scale.GetMarks(interval);
+        for (var i = 0; i < marks.Count; i++)
         {
-            var angle = scale.ToAngle(scale.GetMark(interval, i));
-            canvas.DrawLine(geometry.GetPoint(angle, innerExtent), geometry.GetPoint(angle, outerExtent), paint);
+            var angle = scale.ToAngle(marks.GetValue(i));
+            canvas.DrawLine(geometry.GetPoint(angle, innerExtent), geometry.GetPoint(angle, outerExtent), tickPaint);
         }
     }
 
@@ -243,14 +325,12 @@ internal sealed class GaugeRenderer : IDisposable
             return;
         }
 
-        using var paint = new SKPaint();
-        paint.IsAntialias = true;
-        paint.Color = state.LabelColor.ToSKColor();
+        var labelPaint = Fill(state.LabelColor.ToSKColor());
         var metrics = fonts.GetMetrics(state.LabelFontSize, false);
-        var count = scale.GetMarkCount(state.LabelInterval);
-        for (var i = 0; i < count; i++)
+        var marks = scale.GetMarks(state.LabelInterval);
+        for (var i = 0; i < marks.Count; i++)
         {
-            var value = scale.GetMark(state.LabelInterval, i);
+            var value = marks.GetValue(i);
             var label = GetFormattedLabel(state, value);
             if (String.IsNullOrEmpty(label))
             {
@@ -258,7 +338,7 @@ internal sealed class GaugeRenderer : IDisposable
             }
 
             var point = geometry.GetPoint(scale.ToAngle(value), state.LabelExtent);
-            canvas.DrawText(fonts.CreateText(label, state.LabelFontSize, false), point.X, metrics.GetCenterBaseline(point.Y), SKTextAlign.Center, paint);
+            canvas.DrawText(fonts.CreateText(label, state.LabelFontSize, false), point.X, metrics.GetCenterBaseline(point.Y), SKTextAlign.Center, labelPaint);
         }
     }
 
@@ -291,7 +371,7 @@ internal sealed class GaugeRenderer : IDisposable
 
     private void DrawCenterValue(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
     {
-        if (!state.ValueVisible)
+        if (!state.ValueVisible || !Double.IsFinite(state.DisplayValue))
         {
             return;
         }
@@ -300,32 +380,28 @@ internal sealed class GaugeRenderer : IDisposable
         var y = geometry.CenterY + (geometry.Radius * state.ValueOffsetY);
         var valueText = fonts.CreateText(GetFormattedValue(state), state.ValueFontSize, false);
         var valueMetrics = fonts.GetMetrics(state.ValueFontSize, false);
-        using var valuePaint = new SKPaint();
-        valuePaint.IsAntialias = true;
-        valuePaint.Color = state.ValueColor.ToSKColor();
+        var valueColor = state.ValueColor.ToSKColor();
         var unit = state.Unit;
         if (String.IsNullOrEmpty(unit))
         {
-            canvas.DrawText(valueText, x, valueMetrics.GetCenterBaseline(y), SKTextAlign.Center, valuePaint);
+            canvas.DrawText(valueText, x, valueMetrics.GetCenterBaseline(y), SKTextAlign.Center, Fill(valueColor));
             return;
         }
 
         var unitText = fonts.CreateText(unit, state.UnitFontSize, false);
         var unitMetrics = fonts.GetMetrics(state.UnitFontSize, false);
-        using var unitPaint = new SKPaint();
-        unitPaint.IsAntialias = true;
-        unitPaint.Color = state.UnitColor.ToSKColor();
+        var unitColor = state.UnitColor.ToSKColor();
         if (state.UnitPosition == GaugeUnitPosition.Bottom)
         {
             var (valueBaseline, unitBaseline) = GaugeTextLayout.StackBaselines(y, valueMetrics.Ascent, valueMetrics.Descent, unitMetrics.Ascent, unitMetrics.Descent);
-            canvas.DrawText(valueText, x, valueBaseline, SKTextAlign.Center, valuePaint);
-            canvas.DrawText(unitText, x, unitBaseline, SKTextAlign.Center, unitPaint);
+            canvas.DrawText(valueText, x, valueBaseline, SKTextAlign.Center, Fill(valueColor));
+            canvas.DrawText(unitText, x, unitBaseline, SKTextAlign.Center, Fill(unitColor));
         }
         else
         {
             var (valueStart, unitStart) = GaugeTextLayout.RowStarts(x, valueText.Width, unitText.Width);
-            canvas.DrawText(valueText, valueStart, valueMetrics.GetCenterBaseline(y), SKTextAlign.Left, valuePaint);
-            canvas.DrawText(unitText, unitStart, unitMetrics.GetCenterBaseline(y), SKTextAlign.Left, unitPaint);
+            canvas.DrawText(valueText, valueStart, valueMetrics.GetCenterBaseline(y), SKTextAlign.Left, Fill(valueColor));
+            canvas.DrawText(unitText, unitStart, unitMetrics.GetCenterBaseline(y), SKTextAlign.Left, Fill(unitColor));
         }
     }
 
@@ -341,62 +417,88 @@ internal sealed class GaugeRenderer : IDisposable
         return formattedValue;
     }
 
+    private string FormatNumber(GaugeTextFormat format, double value)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var text = format.Format(value, culture);
+        if (!Double.IsNegative(value))
+        {
+            return text;
+        }
+
+        var key = (format, culture);
+        if (zeroTextKey != key)
+        {
+            zeroTextKey = key;
+            negativeZeroText = format.Format(Double.NegativeZero, culture);
+            zeroText = format.Format(0d, culture);
+        }
+
+        return String.Equals(text, negativeZeroText, StringComparison.Ordinal) ? zeroText : text;
+    }
+
     //--------------------------------------------------------------------------------
     // Needle
     //--------------------------------------------------------------------------------
 
-    private static void DrawNeedle(SKCanvas canvas, GaugeGeometry geometry, GaugeScale scale, GaugeRenderState state)
+    private void DrawNeedle(SKCanvas canvas, GaugeGeometry geometry, GaugeScale scale, GaugeRenderState state)
     {
-        var angle = scale.ToAngle((float)Math.Clamp(state.DisplayValue, state.MinValue, state.MaxValue));
-        var endRadius = geometry.Radius * state.NeedleEndExtent;
-        var startHalfWidth = state.NeedleStartWidth / 2f;
-        var endHalfWidth = state.NeedleEndWidth / 2f;
+        if (!Double.IsFinite(state.DisplayValue))
+        {
+            return;
+        }
+
+        var angle = scale.ToAngle(Math.Clamp(state.DisplayValue, state.MinValue, state.MaxValue));
+        var (left, right) = GetNeedlePaths(geometry.Radius * state.NeedleEndExtent, state.NeedleStartWidth / 2f, state.NeedleEndWidth / 2f);
 
         canvas.Save();
         canvas.Translate(geometry.CenterX, geometry.CenterY);
         canvas.RotateDegrees(angle);
-
-        using var leftBuilder = new SKPathBuilder();
-        leftBuilder.MoveTo(-startHalfWidth, 0f);
-        leftBuilder.LineTo(-endHalfWidth, -endRadius);
-        leftBuilder.LineTo(0f, -endRadius);
-        leftBuilder.LineTo(0f, 0f);
-        leftBuilder.Close();
-        using var leftPath = leftBuilder.Detach();
-        using var leftPaint = new SKPaint();
-        leftPaint.Style = SKPaintStyle.Fill;
-        leftPaint.Color = state.NeedleLeftColor.ToSKColor();
-        leftPaint.IsAntialias = true;
-        canvas.DrawPath(leftPath, leftPaint);
-
-        using var rightBuilder = new SKPathBuilder();
-        rightBuilder.MoveTo(0f, 0f);
-        rightBuilder.LineTo(0f, -endRadius);
-        rightBuilder.LineTo(endHalfWidth, -endRadius);
-        rightBuilder.LineTo(startHalfWidth, 0f);
-        rightBuilder.Close();
-        using var rightPath = rightBuilder.Detach();
-        using var rightPaint = new SKPaint();
-        rightPaint.Style = SKPaintStyle.Fill;
-        rightPaint.Color = state.NeedleRightColor.ToSKColor();
-        rightPaint.IsAntialias = true;
-        canvas.DrawPath(rightPath, rightPaint);
-
+        canvas.DrawPath(left, Fill(state.NeedleLeftColor.ToSKColor()));
+        canvas.DrawPath(right, Fill(state.NeedleRightColor.ToSKColor()));
         canvas.Restore();
     }
 
-    private static void DrawPivot(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
+    private (SKPath Left, SKPath Right) GetNeedlePaths(float endRadius, float startHalfWidth, float endHalfWidth)
     {
-        var color = state.PivotColor.ToSKColor();
+        var key = (endRadius, startHalfWidth, endHalfWidth);
+        if ((leftNeedle is null) || (rightNeedle is null) || (needleKey != key))
+        {
+            leftNeedle?.Dispose();
+            rightNeedle?.Dispose();
+            leftNeedle = CreateNeedleHalf(-startHalfWidth, -endHalfWidth, endRadius);
+            rightNeedle = CreateNeedleHalf(startHalfWidth, endHalfWidth, endRadius);
+            needleKey = key;
+        }
+
+        return (leftNeedle, rightNeedle);
+    }
+
+    private static SKPath CreateNeedleHalf(float startX, float endX, float endRadius)
+    {
+        using var builder = new SKPathBuilder();
+        builder.MoveTo(startX, 0f);
+        builder.LineTo(endX, -endRadius);
+        builder.LineTo(0f, -endRadius);
+        builder.LineTo(0f, 0f);
+        builder.Close();
+        return builder.Detach();
+    }
+
+    private void DrawPivot(SKCanvas canvas, GaugeGeometry geometry, GaugeRenderState state)
+    {
         var radius = state.PivotRadius;
+        if (radius <= 0)
+        {
+            return;
+        }
+
+        var color = state.PivotColor.ToSKColor();
+        var highlight = GetPivotHighlight(color);
         var cx = geometry.CenterX;
         var cy = geometry.CenterY;
-
-        using var shader = SKShader.CreateRadialGradient(new SKPoint(cx - (radius * 0.25f), cy - (radius * 0.25f)), radius * 1.1f, [GetPivotHighlight(color), color], null, SKShaderTileMode.Clamp);
-        using var paint = new SKPaint();
-        paint.Style = SKPaintStyle.Fill;
-        paint.IsAntialias = true;
-        paint.Shader = shader;
-        canvas.DrawCircle(cx, cy, radius, paint);
+        var key = new GaugeShaderKey(cx, cy, radius, 0, highlight, color);
+        var shader = pivotShader.Find(key) ?? pivotShader.Store(key, SKShader.CreateRadialGradient(new SKPoint(cx - (radius * 0.25f), cy - (radius * 0.25f)), radius * 1.1f, GetColors(highlight, color), null, SKShaderTileMode.Clamp));
+        canvas.DrawCircle(cx, cy, radius, FillShader(shader));
     }
 }

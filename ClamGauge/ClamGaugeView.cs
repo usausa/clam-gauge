@@ -1,6 +1,7 @@
 namespace ClamGauge;
 
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 using ClamGauge.Rendering;
 
@@ -10,15 +11,16 @@ using SkiaSharp.Views.Maui.Controls;
 public partial class ClamGaugeView : SKCanvasView, IDisposable
 {
     public static readonly BindableProperty ValueProperty = BindableProperty.Create(nameof(Value), typeof(double), typeof(ClamGaugeView), 0d, propertyChanged: OnValueChanged);
-    public static readonly BindableProperty MinValueProperty = BindableProperty.Create(nameof(MinValue), typeof(double), typeof(ClamGaugeView), 0d, propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty MaxValueProperty = BindableProperty.Create(nameof(MaxValue), typeof(double), typeof(ClamGaugeView), 100d, propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty MinValueProperty = BindableProperty.Create(nameof(MinValue), typeof(double), typeof(ClamGaugeView), 0d, validateValue: static (_, value) => ValidateFinite(value, nameof(MinValue)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty MaxValueProperty = BindableProperty.Create(nameof(MaxValue), typeof(double), typeof(ClamGaugeView), 100d, validateValue: static (_, value) => ValidateFinite(value, nameof(MaxValue)), propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty StartAngleProperty = BindableProperty.Create(nameof(StartAngle), typeof(double), typeof(ClamGaugeView), 225d, validateValue: static (_, value) => ValidateFinite(value, nameof(StartAngle)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty SweepAngleProperty = BindableProperty.Create(nameof(SweepAngle), typeof(double), typeof(ClamGaugeView), 270d, validateValue: static (_, value) => ValidateFinite(value, nameof(SweepAngle)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty RangesProperty = BindableProperty.Create(nameof(Ranges), typeof(IList<GaugeRange>), typeof(ClamGaugeView), defaultValueCreator: static _ => new ObservableCollection<GaugeRange>(), propertyChanged: OnRangesChanged);
+    public static readonly BindableProperty SweepAngleProperty = BindableProperty.Create(nameof(SweepAngle), typeof(double), typeof(ClamGaugeView), 270d, validateValue: static (_, value) => ValidateSweepAngle(value, nameof(SweepAngle)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty RangesProperty = BindableProperty.Create(nameof(Ranges), typeof(IList<GaugeRange>), typeof(ClamGaugeView), defaultValueCreator: static _ => new ObservableCollection<GaugeRange>(), validateValue: static (_, value) => ValidateNotNull(value, nameof(Ranges)), propertyChanged: OnRangesChanged);
     public static readonly BindableProperty FontFamilyProperty = BindableProperty.Create(nameof(FontFamily), typeof(string), typeof(ClamGaugeView), "sans-serif", propertyChanged: OnFontFamilyChanged);
 
     private readonly GaugeCollectionWatcher rangesWatcher;
     private GaugeRenderer? renderer;
+    private GaugeRenderState? renderState;
     private GaugeTextFormat? labelFormat;
     private GaugeTextFormat? valueFormat;
     private bool disposed;
@@ -136,12 +138,14 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         }
 
         renderer ??= new GaugeRenderer(FontFamily);
+        var state = renderState ??= CreateRenderState();
+        state.DisplayValue = DisplayValue;
         var canvas = e.Surface.Canvas;
         canvas.Save();
         try
         {
             canvas.Scale((float)(e.Info.Width / Width), (float)(e.Info.Height / Height));
-            renderer.Render(canvas, (float)Width, (float)Height, CreateRenderState());
+            renderer.Render(canvas, (float)Width, (float)Height, state);
         }
         finally
         {
@@ -207,13 +211,18 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         PivotColor = PivotColor
     };
 
-    private static void OnRenderInputChanged(BindableObject bindable, object oldValue, object newValue) =>
-        ((ClamGaugeView)bindable).InvalidateSurface();
+    private static void OnRenderInputChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ClamGaugeView)bindable;
+        view.renderState = null;
+        view.InvalidateSurface();
+    }
 
     private static void OnRangesChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamGaugeView)bindable;
         view.rangesWatcher.Watch(newValue);
+        view.renderState = null;
         view.InvalidateSurface();
     }
 
@@ -229,6 +238,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
     {
         var view = (ClamGaugeView)bindable;
         view.labelFormat = null;
+        view.renderState = null;
         view.InvalidateSurface();
     }
 
@@ -236,11 +246,23 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
     {
         var view = (ClamGaugeView)bindable;
         view.valueFormat = null;
+        view.renderState = null;
         view.InvalidateSurface();
+    }
+
+    private static bool ValidateNotNull(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
+
+    private static bool ValidateFormat(object? value)
+    {
+        _ = GaugeTextFormat.Parse((string?)value).Format(0d, CultureInfo.InvariantCulture);
+        return true;
     }
 
     private static bool ValidateFinite(object? value, string name) =>
         ((value is double number) && Double.IsFinite(number)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a finite value.");
+
+    private static bool ValidateSweepAngle(object? value, string name) =>
+        ((value is double angle) && (angle > 0) && (angle <= 360)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be greater than 0 and at most 360.");
 
     private static bool ValidatePositive(object? value, string name) =>
         ((value is double number) && Double.IsFinite(number) && (number > 0)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a positive finite value.");

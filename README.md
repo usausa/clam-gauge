@@ -59,6 +59,7 @@ compass.Value = 135;
 ```
 
 The first value is shown at once and later values move the needle over `AnimationDuration` milliseconds.  
+`NaN` and infinities draw no needle and no value.  
 
 Text is drawn with the `sans-serif` system font; characters it lacks are resolved per character through `FallbackFonts` of [SkiaExtension](https://github.com/usausa/skia-extension).  
 Set a bundled font as a fallback at startup when the device fonts do not cover the language.  

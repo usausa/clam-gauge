@@ -2,7 +2,7 @@ namespace ClamGauge.Rendering;
 
 internal sealed class GaugeRenderState
 {
-    public required double DisplayValue { get; init; }
+    public required double DisplayValue { get; set; }
 
     public required double MinValue { get; init; }
 

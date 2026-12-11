@@ -3,7 +3,7 @@ namespace ClamGauge;
 public partial class ClamGaugeView
 {
     public static readonly BindableProperty ValueVisibleProperty = BindableProperty.Create(nameof(ValueVisible), typeof(bool), typeof(ClamGaugeView), true, propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty ValueFormatProperty = BindableProperty.Create(nameof(ValueFormat), typeof(string), typeof(ClamGaugeView), "{0:N1}", propertyChanged: OnValueFormatChanged);
+    public static readonly BindableProperty ValueFormatProperty = BindableProperty.Create(nameof(ValueFormat), typeof(string), typeof(ClamGaugeView), "{0:N1}", validateValue: static (_, value) => ValidateFormat(value), propertyChanged: OnValueFormatChanged);
     public static readonly BindableProperty ValueFontSizeProperty = BindableProperty.Create(nameof(ValueFontSize), typeof(double), typeof(ClamGaugeView), 28d, validateValue: static (_, value) => ValidatePositive(value, nameof(ValueFontSize)), propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty ValueColorProperty = BindableProperty.Create(nameof(ValueColor), typeof(Color), typeof(ClamGaugeView), Colors.Black, propertyChanged: OnRenderInputChanged);
     public static readonly BindableProperty UnitProperty = BindableProperty.Create(nameof(Unit), typeof(string), typeof(ClamGaugeView), propertyChanged: OnRenderInputChanged);
