@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamGauge;assembly=ClamGauge"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Gauge"
-             xmlns:clam="clr-namespace:ClamGauge;assembly=ClamGauge" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Gauge.GaugeSpeedView"
              x:DataType="{x:Type module:GaugeSpeedViewModel}"
              s:BindingContextResolver.Type="{x:Type module:GaugeSpeedViewModel}"
@@ -60,9 +61,12 @@
             <Setter Property="Ranges">
                 <Setter.Value>
                     <x:Array Type="{x:Type clam:GaugeRange}">
-                        <clam:GaugeRange EndColor="#C8D020" EndValue="80" StartColor="#30CC30" StartValue="0" />
-                        <clam:GaugeRange EndColor="#FF8020" EndValue="140" StartColor="#C8D020" StartValue="80" />
-                        <clam:GaugeRange EndColor="#FF2020" EndValue="200" StartColor="#FF8020" StartValue="140" />
+                        <clam:GaugeRange StartValue="0" StartColor="#30CC30"
+                                         EndValue="80" EndColor="#C8D020" />
+                        <clam:GaugeRange StartValue="80" StartColor="#C8D020"
+                                         EndValue="140" EndColor="#FF8020" />
+                        <clam:GaugeRange StartValue="140" StartColor="#FF8020"
+                                         EndValue="200" EndColor="#FF2020" />
                     </x:Array>
                 </Setter.Value>
             </Setter>
@@ -75,9 +79,9 @@
             <clam:ClamGaugeView Grid.Row="0"
                                 Style="{StaticResource SpeedGauge}"
                                 Value="{Binding Value}"
+                                UnitPosition="{Binding UnitPosition}"
                                 AnimationDuration="{Binding AnimationDuration}"
-                                AnimationEasing="{Binding AnimationEasing}"
-                                UnitPosition="{Binding UnitPosition}">
+                                AnimationEasing="{Binding AnimationEasing}">
                 <clam:ClamGaugeView.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding RandomCommand}" />
                 </clam:ClamGaugeView.GestureRecognizers>
@@ -105,8 +109,8 @@
                                     Text="Cubic">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding EasingIndex}">
+                                                 Binding="{Binding EasingIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -119,8 +123,8 @@
                                     Text="Linear">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding EasingIndex}">
+                                                 Binding="{Binding EasingIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -133,8 +137,8 @@
                                     Text="Sin">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding EasingIndex}">
+                                                 Binding="{Binding EasingIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -147,8 +151,8 @@
                                     Text="Bounce">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 3}"
-                                                 Binding="{Binding EasingIndex}">
+                                                 Binding="{Binding EasingIndex}"
+                                                 Value="{x:Int32 3}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -161,8 +165,8 @@
                                     Text="Spring">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 4}"
-                                                 Binding="{Binding EasingIndex}">
+                                                 Binding="{Binding EasingIndex}"
+                                                 Value="{x:Int32 4}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -180,8 +184,8 @@
                                     Text="1000">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding DurationIndex}">
+                                                 Binding="{Binding DurationIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -194,8 +198,8 @@
                                     Text="300">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding DurationIndex}">
+                                                 Binding="{Binding DurationIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -208,8 +212,8 @@
                                     Text="0">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding DurationIndex}">
+                                                 Binding="{Binding DurationIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

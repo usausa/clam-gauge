@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamGauge;assembly=ClamGauge"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Gauge"
-             xmlns:clam="clr-namespace:ClamGauge;assembly=ClamGauge" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Gauge.GaugeWindView"
              x:DataType="{x:Type module:GaugeWindViewModel}"
              s:BindingContextResolver.Type="{x:Type module:GaugeWindViewModel}"
@@ -20,20 +21,41 @@
             <clam:ClamGaugeView Grid.Row="0"
                                 Style="{StaticResource GaugeView}"
                                 Value="{Binding Value}"
+                                ValueColor="White"
+                                MinValue="0" MaxValue="360"
+                                ValueFormat="{}{0:N0}°"
+                                ValueVisible="{Binding ValueVisible}"
+                                StartAngle="0" SweepAngle="360"
                                 AnimationDuration="{Binding AnimationDuration}"
-                                ArcEndColor="Transparent" ArcStartColor="Transparent" ArcTrackColor="Transparent" BezelInnerThickness="0"
-                                BezelOuterEndColor="#252525" BezelOuterStartColor="#252525" BezelOuterThickness="6" GaugeBackgroundStartColor="#383838"
+                                ArcEndColor="Transparent"
+                                ArcStartColor="Transparent"
+                                ArcTrackColor="Transparent"
+                                BezelInnerThickness="0"
+                                BezelOuterEndColor="#252525"
+                                BezelOuterStartColor="#252525"
+                                BezelOuterThickness="6"
+                                GaugeBackgroundStartColor="#383838"
                                 LabelColor="White"
                                 LabelConverter="{Binding LabelConverter}"
-                                LabelExtent="0.90" LabelFontSize="28"
+                                LabelExtent="0.90"
+                                LabelFontSize="28"
                                 LabelInterval="{Binding LabelInterval}"
-                                MajorTickColor="White" MajorTickInnerExtent="0.62" MajorTickInterval="45" MajorTickOuterExtent="0.78"
-                                MajorTickThickness="2" MaxValue="360" MinValue="0" MinorTickColor="#C0C0C0"
-                                MinorTickInnerExtent="0.66" MinorTickInterval="22.5" MinorTickOuterExtent="0.78" NeedleEndExtent="0.54"
-                                NeedleLeftColor="#CC2020" NeedleRightColor="#E03030" NeedleStartWidth="12" PivotColor="#CC2020"
-                                PivotRadius="10" StartAngle="0" SweepAngle="360" ValueColor="White"
-                                ValueFontSize="24" ValueFormat="{}{0:N0}°"
-                                ValueVisible="{Binding ValueVisible}">
+                                MajorTickColor="White"
+                                MajorTickInnerExtent="0.62"
+                                MajorTickInterval="45"
+                                MajorTickOuterExtent="0.78"
+                                MajorTickThickness="2"
+                                MinorTickColor="#C0C0C0"
+                                MinorTickInnerExtent="0.66"
+                                MinorTickInterval="22.5"
+                                MinorTickOuterExtent="0.78"
+                                NeedleEndExtent="0.54"
+                                NeedleLeftColor="#CC2020"
+                                NeedleRightColor="#E03030"
+                                NeedleStartWidth="12"
+                                PivotColor="#CC2020"
+                                PivotRadius="10"
+                                ValueFontSize="24">
                 <clam:ClamGaugeView.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding RandomCommand}" />
                 </clam:ClamGaugeView.GestureRecognizers>
@@ -61,8 +83,8 @@
                                     Text="方位 90">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding LabelMode}">
+                                                 Binding="{Binding LabelMode}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -75,8 +97,8 @@
                                     Text="方位 45">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding LabelMode}">
+                                                 Binding="{Binding LabelMode}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -89,8 +111,8 @@
                                     Text="角度">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding LabelMode}">
+                                                 Binding="{Binding LabelMode}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>

@@ -2,9 +2,10 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamGauge;assembly=ClamGauge"
+             xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              xmlns:shell="clr-namespace:Example.Shell"
              xmlns:module="clr-namespace:Example.Modules.Gauge"
-             xmlns:clam="clr-namespace:ClamGauge;assembly=ClamGauge" xmlns:cmc="clr-namespace:MauiComponents.Controls;assembly=MauiComponents.Controls"
              x:Class="Example.Modules.Gauge.GaugeTemperatureView"
              x:DataType="{x:Type module:GaugeTemperatureViewModel}"
              s:BindingContextResolver.Type="{x:Type module:GaugeTemperatureViewModel}"
@@ -20,21 +21,43 @@
             <clam:ClamGaugeView Grid.Row="0"
                                 Style="{StaticResource GaugeView}"
                                 Value="{Binding Value}"
+                                ValueColor="White"
+                                MinValue="-10" MaxValue="40"
+                                Unit="°C" UnitPosition="Right"
+                                ValueFormat="{}{0:N1}"
                                 ArcEndColor="{Binding ArcEndColor}"
-                                ArcInnerExtent="0.84" ArcOuterExtent="0.92"
+                                ArcInnerExtent="0.84"
+                                ArcOuterExtent="0.92"
                                 ArcStartColor="{Binding ArcStartColor}"
-                                ArcTrackColor="#30FFFFFF" BezelInnerThickness="0" BezelOuterEndColor="#404860" BezelOuterStartColor="#A0A8C0"
-                                BezelOuterThickness="3.5" GaugeBackgroundStartColor="#1A1E30" LabelColor="White" LabelExtent="0.64"
-                                LabelFontSize="16" LabelFormat="{}{0:N0}"
+                                ArcTrackColor="#30FFFFFF"
+                                BezelInnerThickness="0"
+                                BezelOuterEndColor="#404860"
+                                BezelOuterStartColor="#A0A8C0"
+                                BezelOuterThickness="3.5"
+                                GaugeBackgroundStartColor="#1A1E30"
+                                LabelColor="White"
+                                LabelExtent="0.64"
+                                LabelFontSize="16"
+                                LabelFormat="{}{0:N0}"
                                 LabelInterval="{Binding LabelInterval}"
-                                MajorTickColor="White" MajorTickInnerExtent="0.72" MajorTickInterval="5" MajorTickOuterExtent="0.80"
-                                MaxValue="40" MinValue="-10" MinorTickColor="#8090B0" MinorTickInnerExtent="0.76"
+                                MajorTickColor="White"
+                                MajorTickInnerExtent="0.72"
+                                MajorTickInterval="5"
+                                MajorTickOuterExtent="0.80"
+                                MinorTickColor="#8090B0"
+                                MinorTickInnerExtent="0.76"
                                 MinorTickInterval="{Binding MinorTickInterval}"
-                                MinorTickOuterExtent="0.80" NeedleLeftColor="#CC5000" NeedleRightColor="#DD6010" NeedleStartWidth="8"
-                                PivotColor="#CC5000" PivotRadius="8"
+                                MinorTickOuterExtent="0.80"
+                                NeedleLeftColor="#CC5000"
+                                NeedleRightColor="#DD6010"
+                                NeedleStartWidth="8"
+                                PivotColor="#CC5000"
+                                PivotRadius="8"
                                 Ranges="{Binding Ranges}"
-                                Unit="°C" UnitColor="#FFA040" UnitFontSize="14" UnitPosition="Right"
-                                ValueColor="White" ValueFontSize="24" ValueFormat="{}{0:N1}" ValueOffsetY="0.4">
+                                UnitColor="#FFA040"
+                                UnitFontSize="14"
+                                ValueFontSize="24"
+                                ValueOffsetY="0.4">
                 <clam:ClamGaugeView.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding RandomCommand}" />
                 </clam:ClamGaugeView.GestureRecognizers>
@@ -81,8 +104,8 @@
                                     Text="1">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 0}"
-                                                 Binding="{Binding MinorTickIndex}">
+                                                 Binding="{Binding MinorTickIndex}"
+                                                 Value="{x:Int32 0}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -95,8 +118,8 @@
                                     Text="0.5">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 1}"
-                                                 Binding="{Binding MinorTickIndex}">
+                                                 Binding="{Binding MinorTickIndex}"
+                                                 Value="{x:Int32 1}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
@@ -109,8 +132,8 @@
                                     Text="なし">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button"
-                                                 Value="{x:Int32 2}"
-                                                 Binding="{Binding MinorTickIndex}">
+                                                 Binding="{Binding MinorTickIndex}"
+                                                 Value="{x:Int32 2}">
                                         <Setter Property="BackgroundColor" Value="{StaticResource BlueDefault}" />
                                         <Setter Property="TextColor" Value="White" />
                                     </DataTrigger>
