@@ -22,9 +22,11 @@
                                 Style="{StaticResource GaugeView}"
                                 Value="{Binding Value}"
                                 MinValue="950" MaxValue="1050"
+                                ValueFormat="{Binding ValueFormat}"
+                                ValueFontSize="28" ValueOffsetY="0.5"
                                 Unit="hPa"
                                 UnitPosition="{Binding UnitPosition}"
-                                ValueFormat="{Binding ValueFormat}"
+                                UnitFontSize="14"
                                 ArcInnerExtent="0.64"
                                 ArcOuterExtent="0.76"
                                 BezelInnerThickness="0"
@@ -47,10 +49,7 @@
                                 NeedleEndExtent="0.84"
                                 NeedleStartWidth="8"
                                 PivotRadius="8"
-                                Ranges="{Binding Ranges}"
-                                UnitFontSize="14"
-                                ValueFontSize="28"
-                                ValueOffsetY="0.5">
+                                Ranges="{Binding Ranges}">
                 <clam:ClamGaugeView.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding RandomCommand}" />
                 </clam:ClamGaugeView.GestureRecognizers>

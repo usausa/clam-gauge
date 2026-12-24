@@ -21,11 +21,12 @@
             <clam:ClamGaugeView Grid.Row="0"
                                 Style="{StaticResource GaugeView}"
                                 Value="{Binding Value}"
-                                ValueColor="White"
                                 MinValue="0" MaxValue="100"
+                                ValueColor="White"
+                                ValueFormat="{}{0:N0}" ValueFontSize="24" ValueOffsetY="0.5"
                                 Unit="%"
                                 UnitPosition="{Binding UnitPosition}"
-                                ValueFormat="{}{0:N0}"
+                                UnitFontSize="14" UnitColor="#80B0FF"
                                 ArcEndColor="#60C0FF"
                                 ArcInnerExtent="0.62"
                                 ArcOuterExtent="0.74"
@@ -52,11 +53,7 @@
                                 NeedleStartWidth="8"
                                 PivotColor="#1848C0"
                                 PivotRadius="7"
-                                Ranges="{Binding Ranges}"
-                                UnitColor="#80B0FF"
-                                UnitFontSize="14"
-                                ValueFontSize="24"
-                                ValueOffsetY="0.5">
+                                Ranges="{Binding Ranges}">
                 <clam:ClamGaugeView.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding RandomCommand}" />
                 </clam:ClamGaugeView.GestureRecognizers>

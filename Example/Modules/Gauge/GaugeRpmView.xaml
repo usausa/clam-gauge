@@ -21,13 +21,14 @@
             <clam:ClamGaugeView Grid.Row="0"
                                 Style="{StaticResource GaugeView}"
                                 Value="{Binding Value}"
-                                ValueColor="White"
                                 MinValue="0" MaxValue="8"
-                                Unit="x1000 rpm"
-                                ValueFormat="{}{0:N1}"
-                                ValueVisible="{Binding ValueVisible}"
                                 StartAngle="{Binding StartAngle}"
                                 SweepAngle="270"
+                                ValueColor="White"
+                                ValueFormat="{}{0:N1}"
+                                ValueVisible="{Binding ValueVisible}"
+                                ValueFontSize="24"
+                                Unit="x1000 rpm" UnitFontSize="14" UnitColor="#A0A0A0"
                                 AnimationDuration="1000"
                                 ArcInnerExtent="0.80"
                                 ArcOuterExtent="0.88"
@@ -58,10 +59,7 @@
                                 NeedleRightColor="{Binding NeedleRightColor}"
                                 NeedleStartWidth="{Binding NeedleStartWidth}"
                                 PivotColor="{Binding PivotColor}"
-                                PivotRadius="8"
-                                UnitColor="#A0A0A0"
-                                UnitFontSize="14"
-                                ValueFontSize="24">
+                                PivotRadius="8">
                 <clam:ClamGaugeView.Ranges>
                     <clam:GaugeRange StartValue="6" StartColor="#CC2020"
                                      EndValue="8" EndColor="#FF2020" />
