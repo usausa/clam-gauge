@@ -6,8 +6,9 @@
 Angles are degrees clockwise from 12 o'clock.  
 Extents are fractions of the radius inside the bezels, that is half of the shorter side of the view minus `BezelOuterThickness` and `BezelInnerThickness`.  
 Thicknesses, widths, the pivot radius and font sizes are DIP.  
-Invalid values throw when assigned: `ArgumentOutOfRangeException` for numbers, `ArgumentNullException` for a `null` `Ranges` and `FormatException` for a `LabelFormat` or `ValueFormat` that cannot format a number.  
+Invalid values throw when assigned: `ArgumentOutOfRangeException` for numbers, `ArgumentNullException` for `null` colors and a `null` `Ranges`, and `FormatException` for a `LabelFormat` or `ValueFormat` that cannot format a number.  
 `MinValue`, `MaxValue`, `StartAngle` and `ValueOffsetY` must be finite, `SweepAngle` must be greater than 0 and at most 360, font sizes must be positive and finite, and the other sizes, extents, intervals and `AnimationDuration` must be finite and zero or more.  
+Properties and `Ranges` must be changed on the UI thread.  
 
 ### 🧩 Properties
 
@@ -116,11 +117,12 @@ The center value shows the animated value as it is, while the needle stops at th
 
 A segment of the arc.  
 It does not notify changes, so replace the item or the list to redraw.  
+Its colors cannot be bound. To follow the theme, replace the whole `Ranges`, for example with `AppThemeBinding` on `Ranges`.  
 
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `StartValue`, `EndValue` | `double` | `0` | Values of the segment; the part outside the scale is not drawn, and nothing is drawn unless the start is below the end |
-| `StartColor` | `Color` | `Transparent` | Color at `StartValue` |
+| `StartColor` | `Color` | `Transparent` | Color at `StartValue`; `null` throws `ArgumentNullException` |
 | `EndColor` | `Color?` | `null` | Color at `EndValue`; `null` paints the whole segment with `StartColor` |
 
 ## 🧭 GaugeUnitPosition

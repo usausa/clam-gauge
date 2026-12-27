@@ -250,6 +250,28 @@ public sealed class ClamGaugeViewTests
         Assert.Same(ranges, view.Ranges);
     }
 
+    [Fact]
+    public void ANullColorIsRefusedAndTheColorCanBeSetAgain()
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        var colors = typeof(ClamGaugeView).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly).Select(static x => x.GetValue(null)).OfType<BindableProperty>().Where(static x => x.ReturnType == typeof(Color)).ToList();
+        var range = new GaugeRange { StartColor = Colors.Lime };
+
+        // Act & Assert
+        Assert.NotEmpty(colors);
+        foreach (var property in colors)
+        {
+            Assert.Throws<ArgumentNullException>(() => view.SetValue(property, null));
+            Assert.Equal(property.DefaultValue, view.GetValue(property));
+            view.SetValue(property, Colors.Red);
+            Assert.Equal(Colors.Red, view.GetValue(property));
+        }
+
+        Assert.Throws<ArgumentNullException>(() => range.StartColor = null!);
+        Assert.Equal(Colors.Lime, range.StartColor);
+    }
+
     [Theory]
     [InlineData(nameof(ClamGaugeView.LabelFormat), "{0:N0")]
     [InlineData(nameof(ClamGaugeView.LabelFormat), "{1}")]
