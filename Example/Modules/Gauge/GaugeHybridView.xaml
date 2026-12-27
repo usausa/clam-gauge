@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:s="http://smart/maui"
+             xmlns:clam="clr-namespace:ClamGauge;assembly=ClamGauge"
+             xmlns:shell="clr-namespace:Example.Shell"
+             xmlns:module="clr-namespace:Example.Modules.Gauge"
+             x:Class="Example.Modules.Gauge.GaugeHybridView"
+             x:DataType="{x:Type module:GaugeHybridViewModel}"
+             s:BindingContextResolver.Type="{x:Type module:GaugeHybridViewModel}"
+             shell:ShellProperty.Title="Hybrid car"
+             shell:ShellProperty.Function1Text="Back"
+             shell:ShellProperty.Function1Enabled="True">
+
+    <ContentView.Resources>
+        <Style x:Key="HybridGauge"
+               TargetType="clam:ClamGaugeView">
+            <Setter Property="MinValue" Value="-30" />
+            <Setter Property="MaxValue" Value="100" />
+            <Setter Property="StartAngle" Value="240" />
+            <Setter Property="SweepAngle" Value="210" />
+            <Setter Property="ValueVisible" Value="False" />
+            <Setter Property="AnimationDuration" Value="400" />
+            <Setter Property="BackgroundColor" Value="#151D28" />
+            <Setter Property="GaugeBackgroundStartColor" Value="#151D28" />
+            <Setter Property="GaugeBackgroundEndColor" Value="#151D28" />
+            <Setter Property="BezelOuterThickness" Value="0" />
+            <Setter Property="BezelInnerThickness" Value="0" />
+            <Setter Property="ArcInnerExtent" Value="0.85" />
+            <Setter Property="ArcOuterExtent" Value="0.94" />
+            <Setter Property="ArcTrackColor" Value="#344151" />
+            <Setter Property="MajorTickInterval" Value="10" />
+            <Setter Property="MajorTickInnerExtent" Value="0.72" />
+            <Setter Property="MajorTickOuterExtent" Value="0.80" />
+            <Setter Property="MajorTickThickness" Value="1" />
+            <Setter Property="MajorTickColor" Value="#B0BECE" />
+            <Setter Property="MinorTickInterval" Value="5" />
+            <Setter Property="MinorTickInnerExtent" Value="0.77" />
+            <Setter Property="MinorTickOuterExtent" Value="0.80" />
+            <Setter Property="MinorTickThickness" Value="0.7" />
+            <Setter Property="MinorTickColor" Value="#5D6D82" />
+            <Setter Property="LabelInterval" Value="30" />
+            <Setter Property="LabelExtent" Value="0.56" />
+            <Setter Property="LabelFontSize" Value="12" />
+            <Setter Property="LabelColor" Value="#BAC9DD" />
+            <Setter Property="NeedleEndExtent" Value="0.78" />
+            <Setter Property="NeedleStartWidth" Value="4" />
+            <Setter Property="NeedleEndWidth" Value="1" />
+            <Setter Property="NeedleLeftColor" Value="White" />
+            <Setter Property="NeedleRightColor" Value="#62DDC6" />
+            <Setter Property="PivotRadius" Value="7" />
+            <Setter Property="PivotColor" Value="#CBD6E5" />
+            <Setter Property="Ranges">
+                <Setter.Value>
+                    <x:Array Type="{x:Type clam:GaugeRange}">
+                        <clam:GaugeRange StartValue="-30" StartColor="#4C91D4"
+                                         EndValue="0" EndColor="#69D9DF" />
+                        <clam:GaugeRange StartValue="0" StartColor="#61E3BB"
+                                         EndValue="60" EndColor="#B2ED80" />
+                        <clam:GaugeRange StartValue="60" StartColor="#FFD577"
+                                         EndValue="100" EndColor="#F89A66" />
+                    </x:Array>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PanelGrid"
+               TargetType="Grid">
+            <Setter Property="Padding" Value="12,0,12,12" />
+            <Setter Property="RowSpacing" Value="12" />
+            <Setter Property="BackgroundColor" Value="#151D28" />
+        </Style>
+
+        <Style x:Key="SpeedLabel"
+               TargetType="Label">
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="58" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="TextColor" Value="#F0F2FF" />
+        </Style>
+
+        <Style x:Key="SpeedUnitLabel"
+               TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="TextColor" Value="#9DA6C1" />
+        </Style>
+
+        <Style x:Key="EvLabel"
+               TargetType="Label">
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="TextColor" Value="#3A4658" />
+        </Style>
+
+        <Style x:Key="TileGrid"
+               TargetType="Grid">
+            <Setter Property="ColumnSpacing" Value="8" />
+        </Style>
+
+        <Style x:Key="Tile"
+               TargetType="VerticalStackLayout">
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Spacing" Value="2" />
+            <Setter Property="BackgroundColor" Value="#1E2636" />
+        </Style>
+
+        <Style x:Key="TileValueLabel"
+               TargetType="Label">
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="TextColor" Value="#F0F2FF" />
+        </Style>
+
+        <Style x:Key="TileCaptionLabel"
+               TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="#9DA6C1" />
+        </Style>
+
+        <Style x:Key="BatteryLabel"
+               TargetType="Label">
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="#62DDC6" />
+        </Style>
+
+        <Style x:Key="BatteryTrack"
+               TargetType="Grid">
+            <Setter Property="HeightRequest" Value="8" />
+            <Setter Property="BackgroundColor" Value="#344151" />
+        </Style>
+
+        <Style x:Key="PowerSlider"
+               TargetType="Slider">
+            <Setter Property="ThumbColor" Value="#62DDC6" />
+            <Setter Property="MinimumTrackColor" Value="#62DDC6" />
+            <Setter Property="MaximumTrackColor" Value="#38435B" />
+        </Style>
+    </ContentView.Resources>
+
+    <Grid Style="{StaticResource PanelGrid}"
+          RowDefinitions="*,Auto,Auto,Auto">
+        <AbsoluteLayout Grid.Row="0"
+                        HeightRequest="380"
+                        VerticalOptions="Center">
+            <clam:ClamGaugeView AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All"
+                                Style="{StaticResource HybridGauge}"
+                                Value="{Binding Power}"
+                                LabelFormatter="{Binding ZoneFormatter}" />
+            <VerticalStackLayout AbsoluteLayout.LayoutBounds="0.79,0.82,140,90" AbsoluteLayout.LayoutFlags="PositionProportional">
+                <Label Style="{StaticResource SpeedLabel}"
+                       Text="{Binding Speed, StringFormat='{0:N0}'}" />
+                <Label Style="{StaticResource SpeedUnitLabel}"
+                       Text="km/h" />
+            </VerticalStackLayout>
+            <Label AbsoluteLayout.LayoutBounds="0.18,0.86,100,24" AbsoluteLayout.LayoutFlags="PositionProportional"
+                   Style="{StaticResource EvLabel}"
+                   Text="EV MODE">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label"
+                                 Binding="{Binding EvMode}"
+                                 Value="True">
+                        <Setter Property="TextColor" Value="#62DDC6" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+        </AbsoluteLayout>
+
+        <Grid Grid.Row="1"
+              Style="{StaticResource TileGrid}"
+              ColumnDefinitions="*,*,*">
+            <VerticalStackLayout Grid.Column="0"
+                                 Style="{StaticResource Tile}">
+                <Label Style="{StaticResource TileValueLabel}"
+                       Text="{Binding Battery, StringFormat='{0:P0}'}" />
+                <Label Style="{StaticResource TileCaptionLabel}"
+                       Text="バッテリー" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1"
+                                 Style="{StaticResource Tile}">
+                <Label Style="{StaticResource TileValueLabel}"
+                       Text="{Binding Mileage, StringFormat='{0:N1}'}" />
+                <Label Style="{StaticResource TileCaptionLabel}"
+                       Text="km/L 平均燃費" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2"
+                                 Style="{StaticResource Tile}">
+                <Label Style="{StaticResource TileValueLabel}"
+                       Text="{Binding CruisingRange, StringFormat='{0:N0}'}" />
+                <Label Style="{StaticResource TileCaptionLabel}"
+                       Text="km 航続距離" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="2"
+                             Style="{StaticResource Tile}">
+            <Label Style="{StaticResource BatteryLabel}"
+                   Text="ENERGY RESERVE" />
+            <Grid Style="{StaticResource BatteryTrack}">
+                <BoxView AnchorX="0"
+                         ScaleX="{Binding Battery}"
+                         Color="#62DDC6" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <Slider Grid.Row="3"
+                Style="{StaticResource PowerSlider}"
+                Value="{Binding Power, Mode=TwoWay}"
+                Minimum="-30" Maximum="100" />
+    </Grid>
+
+</ContentView>

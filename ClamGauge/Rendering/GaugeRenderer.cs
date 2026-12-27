@@ -201,7 +201,7 @@ internal sealed class GaugeRenderer : IDisposable
             return;
         }
 
-        var radius = geometry.Radius + BackgroundOverlap;
+        var radius = MathF.Min(geometry.Radius + BackgroundOverlap, geometry.OuterRadius);
         var cx = geometry.CenterX;
         var cy = geometry.CenterY;
         var fill = gradient

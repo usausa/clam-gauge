@@ -8,5 +8,6 @@ public enum ViewId
     GaugeTemperature,
     GaugeWind,
     GaugeSpeed,
-    GaugeRpm
+    GaugeRpm,
+    GaugeHybrid
 }

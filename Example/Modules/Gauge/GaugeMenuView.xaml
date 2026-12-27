@@ -45,9 +45,10 @@
                 CommandParameter="{x:Static modules:ViewId.GaugeRpm}"
                 Text="6.RPM" />
         <Button Grid.Row="6"
-                Style="{StaticResource MenuButton}"
-                IsEnabled="False"
-                Text="" />
+                Style="{StaticResource ApplicationMenuButton}"
+                Command="{Binding ForwardCommand}"
+                CommandParameter="{x:Static modules:ViewId.GaugeHybrid}"
+                Text="7.Hybrid car" />
     </Grid>
 
 </ContentView>

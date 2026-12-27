@@ -22,6 +22,7 @@
                                 Style="{StaticResource GaugeView}"
                                 Value="{Binding Value}"
                                 MinValue="0" MaxValue="100"
+                                StartAngle="270" SweepAngle="180"
                                 ValueColor="White"
                                 ValueFormat="{}{0:N0}" ValueFontSize="24" ValueOffsetY="0.5"
                                 Unit="%"

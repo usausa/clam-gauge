@@ -15,6 +15,10 @@ Face, bezels, arc, colored ranges, ticks, labels, center value and needle are al
 |:-:|:-:|:-:|
 | <img src="Document/wind.png" width="240" /> | <img src="Document/speed.png" width="240" /> | <img src="Document/rpm.png" width="240" /> |
 
+| 🚗 Hybrid car |
+|:-:|
+| <img src="Document/hybrid.png" width="240" /> |
+
 ## 🚀 Quick Start
 
 Call `UseSkiaSharp()` when building the application.  
@@ -109,7 +113,7 @@ A style can hold a whole pattern, ranges included.
 
 Every property is a bindable property.  
 `Ranges` takes a list from a binding or a style setter, and a list that implements `INotifyCollectionChanged` redraws the gauge when it changes.  
-`Example/Modules/Gauge` contains a screen for each of six gauge patterns.  
+`Example/Modules/Gauge` contains a screen for each of six gauge patterns and an applied screen, a hybrid car panel.  
 
 ```csharp
 public sealed class WeatherViewModel : ObservableObject

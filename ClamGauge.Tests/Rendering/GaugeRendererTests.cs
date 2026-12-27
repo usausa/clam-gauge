@@ -171,6 +171,28 @@ public sealed class GaugeRendererTests
         renderer.Render(surface.Canvas, Size / 2.625f, Size / 2.625f, views[1].CreateRenderState());
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(0, 1)]
+    [InlineData(4, 2)]
+    public void BackgroundStaysInsideTheDialAtAnyBezelThickness(double outer, double inner)
+    {
+        // Arrange
+        using var view = new ClamGaugeView();
+        view.GaugeBackgroundStartColor = Colors.Navy;
+        view.BezelOuterThickness = outer;
+        view.BezelInnerThickness = inner;
+
+        // Act
+        using var bitmap = Render(view);
+
+        // Assert
+        Assert.NotEqual(0, bitmap.GetPixel(Size / 2, 0).Alpha);
+        Assert.Equal(0, bitmap.GetPixel((Size / 2) + 20, 0).Alpha);
+        Assert.Equal(0, bitmap.GetPixel(0, (Size / 2) + 20).Alpha);
+    }
+
     [Fact]
     public void NothingIsDrawnWithoutAScaleOrARadius()
     {
