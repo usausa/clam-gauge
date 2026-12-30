@@ -75,7 +75,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
 
     public ClamGaugeView()
     {
-        rangesWatcher = new GaugeCollectionWatcher(OnRangesCollectionChanged);
+        rangesWatcher = new GaugeCollectionWatcher(OnRangesCollectionChanged, RequireUiThread, InvalidateSurface);
         rangesWatcher.Watch(Ranges);
     }
 

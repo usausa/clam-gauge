@@ -2,8 +2,10 @@ namespace ClamGauge;
 
 using System.Collections.Specialized;
 
-internal sealed class GaugeCollectionWatcher(Action changed)
+internal sealed class GaugeCollectionWatcher(Action changed, Action itemChanging, Action itemChanged)
 {
+    private readonly List<GaugeRange> items = [];
+
     private INotifyCollectionChanged? source;
     private bool active;
     private bool subscribed;
@@ -33,6 +35,7 @@ internal sealed class GaugeCollectionWatcher(Action changed)
         {
             source.CollectionChanged += OnCollectionChanged;
             subscribed = true;
+            WatchItems();
         }
     }
 
@@ -44,7 +47,39 @@ internal sealed class GaugeCollectionWatcher(Action changed)
         }
 
         subscribed = false;
+        UnwatchItems();
     }
 
-    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => changed();
+    private void WatchItems()
+    {
+        if (source is not IEnumerable<GaugeRange> ranges)
+        {
+            return;
+        }
+
+        foreach (var item in ranges)
+        {
+            item.Changing += itemChanging;
+            item.Changed += itemChanged;
+            items.Add(item);
+        }
+    }
+
+    private void UnwatchItems()
+    {
+        foreach (var item in items)
+        {
+            item.Changing -= itemChanging;
+            item.Changed -= itemChanged;
+        }
+
+        items.Clear();
+    }
+
+    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        UnwatchItems();
+        WatchItems();
+        changed();
+    }
 }

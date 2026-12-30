@@ -8,7 +8,7 @@ Extents are fractions of the radius inside the bezels, that is half of the short
 Thicknesses, widths, the pivot radius and font sizes are DIP.  
 Invalid values throw when assigned: `ArgumentOutOfRangeException` for numbers, `ArgumentNullException` for `null` colors and a `null` `Ranges`, and `FormatException` for a `LabelFormat` or `ValueFormat` that cannot format a number.  
 `MinValue`, `MaxValue`, `StartAngle` and `ValueOffsetY` must be finite, `SweepAngle` must be greater than 0 and at most 360, font sizes must be positive and finite, and the other sizes, extents, intervals and `AnimationDuration` must be finite and zero or more.  
-Properties and `Ranges` must be changed on the UI thread; a change from another thread throws `InvalidOperationException`.  
+Properties, `Ranges` and the ranges in a notifying list must be changed on the UI thread; a change from another thread throws `InvalidOperationException`.  
 
 ### 🧩 Properties
 
@@ -20,7 +20,7 @@ Properties and `Ranges` must be changed on the UI thread; a change from another 
 | `MinValue`, `MaxValue` | `double` | `0`, `100` | ✓ | Scale; nothing is drawn unless `MaxValue` is greater than `MinValue` |
 | `StartAngle` | `double` | `225` | ✓ | Angle of `MinValue` |
 | `SweepAngle` | `double` | `270` | ✓ | Angle from `MinValue` to `MaxValue`, greater than `0` and at most `360`; `360` makes a full circle, where the ticks and the label at `MaxValue` are not drawn over those at `MinValue` |
-| `Ranges` | `IList<GaugeRange>` | empty `ObservableCollection<GaugeRange>` | ✓ | Colored segments drawn in order instead of the arc fill; add items as XAML elements or replace the list from code, a style setter or a binding, and an `INotifyCollectionChanged` list redraws on change |
+| `Ranges` | `IList<GaugeRange>` | empty `ObservableCollection<GaugeRange>` | ✓ | Colored segments drawn in order instead of the arc fill; add items as XAML elements or replace the list from code, a style setter or a binding, and an `INotifyCollectionChanged` list redraws when it or a range in it changes |
 
 #### Face
 
@@ -116,14 +116,14 @@ The center value shows the animated value as it is, while the needle stops at th
 ## 🎨 GaugeRange
 
 A segment of the arc.  
-It does not notify changes, so replace the item or the list to redraw.  
-Its colors cannot be bound. To follow the theme, replace the whole `Ranges`, for example with `AppThemeBinding` on `Ranges`.  
+`GaugeRange` is an `Element` whose properties are bindable, and a change redraws the gauges that have it in a notifying list. After a change in another list, such as an array, call `InvalidateSurface()`.  
+A `GaugeRange` is not in the element tree: a binding needs its own source, `DynamicResource` finds only the resources of the application, and a color set with `AppThemeBinding` or `DynamicResource` keeps its first value when the theme changes. To follow the theme, replace the whole `Ranges`, for example with `AppThemeBinding` on `Ranges`.  
 
-| Name | Type | Default | Description |
-|---|---|---|---|
-| `StartValue`, `EndValue` | `double` | `0` | Values of the segment; the part outside the scale is not drawn, and nothing is drawn unless the start is below the end |
-| `StartColor` | `Color` | `Transparent` | Color at `StartValue`; `null` throws `ArgumentNullException` |
-| `EndColor` | `Color?` | `null` | Color at `EndValue`; `null` paints the whole segment with `StartColor` |
+| Name | Type | Default | Bindable | Description |
+|---|---|---|:-:|---|
+| `StartValue`, `EndValue` | `double` | `0` | ✓ | Values of the segment; the part outside the scale is not drawn, and nothing is drawn unless the start is below the end |
+| `StartColor` | `Color` | `Transparent` | ✓ | Color at `StartValue`; `null` throws `ArgumentNullException` |
+| `EndColor` | `Color?` | `null` | ✓ | Color at `EndValue`; `null` paints the whole segment with `StartColor` |
 
 ## 🧭 GaugeUnitPosition
 

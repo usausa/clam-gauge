@@ -111,8 +111,8 @@ A style can hold a whole pattern, ranges included.
 
 ## 🔗 Binding and MVVM
 
-Every property is a bindable property.  
-`Ranges` takes a list from a binding or a style setter, and a list that implements `INotifyCollectionChanged` redraws the gauge when it changes.  
+Every property is a bindable property, those of `GaugeRange` included.  
+`Ranges` takes a list from a binding or a style setter, and a list that implements `INotifyCollectionChanged` redraws the gauge when it or a range in it changes.  
 `Example/Modules/Gauge` contains a screen for each of six gauge patterns and an applied screen, a hybrid car panel.  
 
 ```csharp

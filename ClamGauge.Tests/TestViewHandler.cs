@@ -18,6 +18,8 @@ internal sealed class TestViewHandler : IViewHandler
 
     public List<Animation> Animations { get; } = [];
 
+    public int Invalidations { get; private set; }
+
     public IMauiContext? MauiContext { get; }
 
     public TestViewHandler()
@@ -43,6 +45,10 @@ internal sealed class TestViewHandler : IViewHandler
 
     public void Invoke(string command, object? args = null)
     {
+        if (command == "InvalidateSurface")
+        {
+            Invalidations++;
+        }
     }
 
     public void DisconnectHandler()

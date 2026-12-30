@@ -138,11 +138,11 @@ public sealed class GaugeRendererTests
         var blue = Colors.Blue.ToSKColor();
 
         // Act & Assert
-        Assert.Equal((new SKColor(170, 0, 85), new SKColor(85, 0, 170)), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = -100, EndValue = 200, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
-        Assert.Equal((red, blue), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = 20, EndValue = 80, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
-        Assert.Equal((red, blue), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = Double.NegativeInfinity, EndValue = Double.PositiveInfinity, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
-        Assert.Equal((new SKColor(128, 0, 128), new SKColor(128, 0, 128)), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = Double.MinValue, EndValue = Double.MaxValue, StartColor = Colors.Red, EndColor = Colors.Blue }, scale));
-        Assert.Equal((red, red), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = -100, EndValue = 200, StartColor = Colors.Red }, scale));
+        Assert.Equal((new SKColor(170, 0, 85), new SKColor(85, 0, 170)), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = -100, EndValue = 200, StartColor = Colors.Red, EndColor = Colors.Blue }.Segment, scale));
+        Assert.Equal((red, blue), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = 20, EndValue = 80, StartColor = Colors.Red, EndColor = Colors.Blue }.Segment, scale));
+        Assert.Equal((red, blue), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = Double.NegativeInfinity, EndValue = Double.PositiveInfinity, StartColor = Colors.Red, EndColor = Colors.Blue }.Segment, scale));
+        Assert.Equal((new SKColor(128, 0, 128), new SKColor(128, 0, 128)), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = Double.MinValue, EndValue = Double.MaxValue, StartColor = Colors.Red, EndColor = Colors.Blue }.Segment, scale));
+        Assert.Equal((red, red), GaugeRenderer.GetRangeColors(new GaugeRange { StartValue = -100, EndValue = 200, StartColor = Colors.Red }.Segment, scale));
     }
 
     [Fact]

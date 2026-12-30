@@ -85,7 +85,7 @@ internal sealed class GaugeRenderer : IDisposable
     public static SKColor GetPivotHighlight(SKColor color) =>
         new((byte)Math.Min(color.Red + 80, 255), (byte)Math.Min(color.Green + 50, 255), (byte)Math.Min(color.Blue + 40, 255), color.Alpha);
 
-    public static (SKColor Start, SKColor End) GetRangeColors(GaugeRange range, GaugeScale scale)
+    public static (SKColor Start, SKColor End) GetRangeColors(GaugeSegment range, GaugeScale scale)
     {
         var start = range.StartColor.ToSKColor();
         if (range.EndColor is not { } rangeEnd)
@@ -262,7 +262,7 @@ internal sealed class GaugeRenderer : IDisposable
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var i = 0; i < ranges.Count; i++)
         {
-            var range = ranges[i];
+            var range = ranges[i].Segment;
             if (scale.TryGetArc(range.StartValue, range.EndValue, out var startAngle, out var sweepAngle))
             {
                 var (startColor, endColor) = GetRangeColors(range, scale);
@@ -287,7 +287,7 @@ internal sealed class GaugeRenderer : IDisposable
         return rangeShaders[index];
     }
 
-    private static float GetRangeFraction(GaugeRange range, double value, float fallback)
+    private static float GetRangeFraction(GaugeSegment range, double value, float fallback)
     {
         var fraction = ((value / 2) - (range.StartValue / 2)) / ((range.EndValue / 2) - (range.StartValue / 2));
         return Double.IsFinite(fraction) ? (float)fraction : fallback;

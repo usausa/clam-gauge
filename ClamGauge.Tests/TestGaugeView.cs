@@ -7,6 +7,8 @@ internal sealed class TestGaugeView : ClamGaugeView
 {
     public const int Size = 300;
 
+    public int Invalidations => ((TestViewHandler)Handler!).Invalidations;
+
     public void Attach() => Handler = new TestViewHandler();
 
     public void FinishAnimations()

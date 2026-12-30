@@ -45,6 +45,56 @@ public sealed class ThreadTests
     }
 
     [Fact]
+    public void ChangesOfARangeFromAnotherThreadAreRejectedAndCanBeRepeatedOnTheUiThread()
+    {
+        // Arrange
+        using var view = new TestGaugeView();
+        view.Attach();
+        var range = new GaugeRange();
+        view.Ranges.Add(range);
+        var properties = typeof(GaugeRange).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly).Select(static x => x.GetValue(null)).OfType<BindableProperty>().ToList();
+        var before = properties.Select(range.GetValue).ToList();
+        var segment = range.Segment;
+
+        // Act
+        var errors = RunOnThread(() => properties.Select(x => Record.Exception(() => range.SetValue(x, CreateValue(x)))).ToList());
+
+        // Assert
+        Assert.Equal(4, errors.Count);
+        Assert.All(errors, static x => Assert.IsType<InvalidOperationException>(x));
+        Assert.Equal(before, properties.Select(range.GetValue));
+        Assert.Equal(segment, range.Segment);
+
+        // Act & Assert
+        foreach (var property in properties)
+        {
+            var value = CreateValue(property);
+            range.SetValue(property, value);
+            Assert.Equal(value, range.GetValue(property));
+        }
+
+        Assert.Equal(new GaugeSegment(50d, 50d, Colors.Red, Colors.Red), range.Segment);
+    }
+
+    [Fact]
+    public void ARangeOutsideOfAnAttachedViewAcceptsAChangeFromAnotherThread()
+    {
+        // Arrange
+        using var view = new TestGaugeView();
+        view.Attach();
+        var range = new GaugeRange();
+        view.Ranges.Add(range);
+        view.Ranges.Remove(range);
+
+        // Act
+        var error = RunOnThread(() => Record.Exception(() => range.EndValue = 10));
+
+        // Assert
+        Assert.Null(error);
+        Assert.Equal(10, range.Segment.EndValue);
+    }
+
+    [Fact]
     public void ADisposedViewAcceptsAChangeFromAnotherThread()
     {
         // Arrange
