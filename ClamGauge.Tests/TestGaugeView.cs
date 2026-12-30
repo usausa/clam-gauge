@@ -9,6 +9,15 @@ internal sealed class TestGaugeView : ClamGaugeView
 
     public void Attach() => Handler = new TestViewHandler();
 
+    public void FinishAnimations()
+    {
+        var animations = ((TestViewHandler)Handler!).Animations;
+        while (animations.FirstOrDefault(static x => !x.HasFinished) is { } animation)
+        {
+            animation.Tick(16);
+        }
+    }
+
     public void Resize() => Arrange(new Rect(0, 0, Size, Size));
 
     public void Paint(SKPaintSurfaceEventArgs args) => OnPaintSurface(args);

@@ -8,7 +8,7 @@ Extents are fractions of the radius inside the bezels, that is half of the short
 Thicknesses, widths, the pivot radius and font sizes are DIP.  
 Invalid values throw when assigned: `ArgumentOutOfRangeException` for numbers, `ArgumentNullException` for `null` colors and a `null` `Ranges`, and `FormatException` for a `LabelFormat` or `ValueFormat` that cannot format a number.  
 `MinValue`, `MaxValue`, `StartAngle` and `ValueOffsetY` must be finite, `SweepAngle` must be greater than 0 and at most 360, font sizes must be positive and finite, and the other sizes, extents, intervals and `AnimationDuration` must be finite and zero or more.  
-Properties and `Ranges` must be changed on the UI thread.  
+Properties and `Ranges` must be changed on the UI thread; a change from another thread throws `InvalidOperationException`.  
 
 ### 🧩 Properties
 
@@ -55,7 +55,7 @@ Properties and `Ranges` must be changed on the UI thread.
 | `LabelInterval` | `double` | `20` | ✓ | Value between labels; `0` hides them |
 | `LabelExtent` | `double` | `0.57` | ✓ | Center of the labels |
 | `LabelFormat` | `string` | `{0:N0}` | ✓ | Format of the label value in the current culture: composite when it contains `{` (`{0:N0}%`), otherwise a format string (`N0`) |
-| `LabelConverter` | `IValueConverter?` | `null` | ✓ | Converts the label value (`double`) to its text; used instead of `LabelFormat` |
+| `LabelConverter` | `IValueConverter?` | `null` | ✓ | Converts the label value (`double`) to its text; used instead of `LabelFormat`. A result that is not a string is written in the current culture |
 | `LabelFormatter` | `Func<double, string>?` | `null` | ✓ | Label text from code; used before `LabelConverter` and `LabelFormat` |
 | `LabelFontSize` | `double` | `12` | ✓ | Font size of the labels |
 | `LabelColor` | `Color` | `Black` | ✓ | Color of the labels |
@@ -98,7 +98,7 @@ Labels with empty text are skipped.
 | `AnimationDuration` | `int` | `300` | ✓ | Milliseconds the needle takes to reach a new value; `0` moves it at once |
 | `AnimationEasing` | `Easing` | `CubicOut` | ✓ | Easing of the needle animation |
 
-The first value, values set while the view has no handler, and changes to or from `NaN` or an infinity are shown at once.  
+The first value given by the application, zero included, values set while the view has no handler, and changes to or from `NaN` or an infinity are shown at once.  
 A new value during an animation starts a new animation from the current position.  
 The center value shows the animated value as it is, while the needle stops at the ends of the scale.  
 

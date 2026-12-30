@@ -2,15 +2,15 @@ namespace ClamGauge;
 
 public partial class ClamGaugeView
 {
-    public static readonly BindableProperty NeedleEndExtentProperty = BindableProperty.Create(nameof(NeedleEndExtent), typeof(double), typeof(ClamGaugeView), 0.75d, validateValue: static (_, value) => ValidateNonNegative(value, nameof(NeedleEndExtent)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty NeedleStartWidthProperty = BindableProperty.Create(nameof(NeedleStartWidth), typeof(double), typeof(ClamGaugeView), 10d, validateValue: static (_, value) => ValidateNonNegative(value, nameof(NeedleStartWidth)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty NeedleEndWidthProperty = BindableProperty.Create(nameof(NeedleEndWidth), typeof(double), typeof(ClamGaugeView), 2d, validateValue: static (_, value) => ValidateNonNegative(value, nameof(NeedleEndWidth)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty NeedleLeftColorProperty = BindableProperty.Create(nameof(NeedleLeftColor), typeof(Color), typeof(ClamGaugeView), Color.FromArgb("#CC2828"), validateValue: static (_, value) => ValidateNotNull(value, nameof(NeedleLeftColor)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty NeedleRightColorProperty = BindableProperty.Create(nameof(NeedleRightColor), typeof(Color), typeof(ClamGaugeView), Color.FromArgb("#EE3C3C"), validateValue: static (_, value) => ValidateNotNull(value, nameof(NeedleRightColor)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty PivotRadiusProperty = BindableProperty.Create(nameof(PivotRadius), typeof(double), typeof(ClamGaugeView), 8d, validateValue: static (_, value) => ValidateNonNegative(value, nameof(PivotRadius)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty PivotColorProperty = BindableProperty.Create(nameof(PivotColor), typeof(Color), typeof(ClamGaugeView), Color.FromArgb("#CC2828"), validateValue: static (_, value) => ValidateNotNull(value, nameof(PivotColor)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty AnimationDurationProperty = BindableProperty.Create(nameof(AnimationDuration), typeof(int), typeof(ClamGaugeView), 300, validateValue: static (_, value) => ValidateDuration(value, nameof(AnimationDuration)));
-    public static readonly BindableProperty AnimationEasingProperty = BindableProperty.Create(nameof(AnimationEasing), typeof(Easing), typeof(ClamGaugeView), Easing.CubicOut);
+    public static readonly BindableProperty NeedleEndExtentProperty = BindableProperty.Create(nameof(NeedleEndExtent), typeof(double), typeof(ClamGaugeView), 0.75d, validateValue: static (bindable, value) => ValidateNonNegative(bindable, value, nameof(NeedleEndExtent)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty NeedleStartWidthProperty = BindableProperty.Create(nameof(NeedleStartWidth), typeof(double), typeof(ClamGaugeView), 10d, validateValue: static (bindable, value) => ValidateNonNegative(bindable, value, nameof(NeedleStartWidth)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty NeedleEndWidthProperty = BindableProperty.Create(nameof(NeedleEndWidth), typeof(double), typeof(ClamGaugeView), 2d, validateValue: static (bindable, value) => ValidateNonNegative(bindable, value, nameof(NeedleEndWidth)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty NeedleLeftColorProperty = BindableProperty.Create(nameof(NeedleLeftColor), typeof(Color), typeof(ClamGaugeView), Color.FromArgb("#CC2828"), validateValue: static (bindable, value) => ValidateNotNull(bindable, value, nameof(NeedleLeftColor)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty NeedleRightColorProperty = BindableProperty.Create(nameof(NeedleRightColor), typeof(Color), typeof(ClamGaugeView), Color.FromArgb("#EE3C3C"), validateValue: static (bindable, value) => ValidateNotNull(bindable, value, nameof(NeedleRightColor)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty PivotRadiusProperty = BindableProperty.Create(nameof(PivotRadius), typeof(double), typeof(ClamGaugeView), 8d, validateValue: static (bindable, value) => ValidateNonNegative(bindable, value, nameof(PivotRadius)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty PivotColorProperty = BindableProperty.Create(nameof(PivotColor), typeof(Color), typeof(ClamGaugeView), Color.FromArgb("#CC2828"), validateValue: static (bindable, value) => ValidateNotNull(bindable, value, nameof(PivotColor)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty AnimationDurationProperty = BindableProperty.Create(nameof(AnimationDuration), typeof(int), typeof(ClamGaugeView), 300, validateValue: static (bindable, value) => ValidateDuration(bindable, value, nameof(AnimationDuration)));
+    public static readonly BindableProperty AnimationEasingProperty = BindableProperty.Create(nameof(AnimationEasing), typeof(Easing), typeof(ClamGaugeView), Easing.CubicOut, validateValue: static (bindable, _) => ValidateThread(bindable));
 
     private const string NeedleAnimationName = "ClamGaugeViewNeedle";
 
@@ -72,6 +72,17 @@ public partial class ClamGaugeView
 
     internal double DisplayValue { get; private set; }
 
+    private static bool ValidateValue(BindableObject bindable, object? value)
+    {
+        _ = ValidateThread(bindable);
+        if ((value is 0d) && !ReferenceEquals(value, ValueProperty.DefaultValue))
+        {
+            ((ClamGaugeView)bindable).displayValueInitialized = true;
+        }
+
+        return true;
+    }
+
     private static void OnValueChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ClamGaugeView)bindable).MoveNeedle((double)newValue);
 
@@ -86,13 +97,21 @@ public partial class ClamGaugeView
             return;
         }
 
-        this.Animate(NeedleAnimationName, OnNeedleFrame, DisplayValue, value, length: (uint)AnimationDuration, easing: AnimationEasing);
+        this.Animate(NeedleAnimationName, OnNeedleFrame, DisplayValue, value, length: (uint)AnimationDuration, easing: AnimationEasing, finished: OnNeedleFinished);
     }
 
     private void OnNeedleFrame(double value)
     {
         DisplayValue = value;
         InvalidateSurface();
+    }
+
+    private void OnNeedleFinished(double value, bool canceled)
+    {
+        if (!canceled)
+        {
+            OnNeedleFrame(Value);
+        }
     }
 
     private void CompleteNeedleAnimation()

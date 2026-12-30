@@ -22,6 +22,9 @@ public sealed class GaugeRendererTests
         view.LabelConverter = new CompassConverter();
         Assert.Equal("E", renderer.FormatLabel(view.CreateRenderState(), 90));
         Assert.Equal(String.Empty, renderer.FormatLabel(view.CreateRenderState(), 45));
+        Assert.Equal(1.5.ToString(CultureInfo.CurrentCulture), renderer.FormatLabel(view.CreateRenderState(), 1500));
+        Assert.Equal(String.Empty, renderer.FormatLabel(view.CreateRenderState(), -1));
+        Assert.Equal(String.Empty, renderer.FormatLabel(view.CreateRenderState(), -2));
 
         // Act & Assert
         view.LabelFormatter = static value => $"<{value.ToString(CultureInfo.InvariantCulture)}>";
@@ -604,7 +607,14 @@ public sealed class GaugeRendererTests
     private sealed class CompassConverter : IValueConverter
     {
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-            value is 90d ? "E" : null;
+            value switch
+            {
+                90d => "E",
+                >= 1000d => (double)value / 1000,
+                -1d => Binding.DoNothing,
+                -2d => BindableProperty.UnsetValue,
+                _ => null
+            };
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }

@@ -5,18 +5,20 @@ using System.Globalization;
 
 using ClamGauge.Rendering;
 
+using Microsoft.Maui.Dispatching;
+
 using SkiaSharp.Views.Maui;
 using SkiaSharp.Views.Maui.Controls;
 
 public partial class ClamGaugeView : SKCanvasView, IDisposable
 {
-    public static readonly BindableProperty ValueProperty = BindableProperty.Create(nameof(Value), typeof(double), typeof(ClamGaugeView), 0d, propertyChanged: OnValueChanged);
-    public static readonly BindableProperty MinValueProperty = BindableProperty.Create(nameof(MinValue), typeof(double), typeof(ClamGaugeView), 0d, validateValue: static (_, value) => ValidateFinite(value, nameof(MinValue)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty MaxValueProperty = BindableProperty.Create(nameof(MaxValue), typeof(double), typeof(ClamGaugeView), 100d, validateValue: static (_, value) => ValidateFinite(value, nameof(MaxValue)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty StartAngleProperty = BindableProperty.Create(nameof(StartAngle), typeof(double), typeof(ClamGaugeView), 225d, validateValue: static (_, value) => ValidateFinite(value, nameof(StartAngle)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty SweepAngleProperty = BindableProperty.Create(nameof(SweepAngle), typeof(double), typeof(ClamGaugeView), 270d, validateValue: static (_, value) => ValidateSweepAngle(value, nameof(SweepAngle)), propertyChanged: OnRenderInputChanged);
-    public static readonly BindableProperty RangesProperty = BindableProperty.Create(nameof(Ranges), typeof(IList<GaugeRange>), typeof(ClamGaugeView), defaultValueCreator: static _ => new ObservableCollection<GaugeRange>(), validateValue: static (_, value) => ValidateNotNull(value, nameof(Ranges)), propertyChanged: OnRangesChanged);
-    public static readonly BindableProperty FontFamilyProperty = BindableProperty.Create(nameof(FontFamily), typeof(string), typeof(ClamGaugeView), "sans-serif", propertyChanged: OnFontFamilyChanged);
+    public static readonly BindableProperty ValueProperty = BindableProperty.Create(nameof(Value), typeof(double), typeof(ClamGaugeView), 0d, validateValue: ValidateValue, propertyChanged: OnValueChanged);
+    public static readonly BindableProperty MinValueProperty = BindableProperty.Create(nameof(MinValue), typeof(double), typeof(ClamGaugeView), 0d, validateValue: static (bindable, value) => ValidateFinite(bindable, value, nameof(MinValue)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty MaxValueProperty = BindableProperty.Create(nameof(MaxValue), typeof(double), typeof(ClamGaugeView), 100d, validateValue: static (bindable, value) => ValidateFinite(bindable, value, nameof(MaxValue)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty StartAngleProperty = BindableProperty.Create(nameof(StartAngle), typeof(double), typeof(ClamGaugeView), 225d, validateValue: static (bindable, value) => ValidateFinite(bindable, value, nameof(StartAngle)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty SweepAngleProperty = BindableProperty.Create(nameof(SweepAngle), typeof(double), typeof(ClamGaugeView), 270d, validateValue: static (bindable, value) => ValidateSweepAngle(bindable, value, nameof(SweepAngle)), propertyChanged: OnRenderInputChanged);
+    public static readonly BindableProperty RangesProperty = BindableProperty.Create(nameof(Ranges), typeof(IList<GaugeRange>), typeof(ClamGaugeView), defaultValueCreator: static _ => new ObservableCollection<GaugeRange>(), validateValue: static (bindable, value) => ValidateNotNull(bindable, value, nameof(Ranges)), propertyChanged: OnRangesChanged);
+    public static readonly BindableProperty FontFamilyProperty = BindableProperty.Create(nameof(FontFamily), typeof(string), typeof(ClamGaugeView), "sans-serif", validateValue: static (bindable, _) => ValidateThread(bindable), propertyChanged: OnFontFamilyChanged);
 
     private readonly GaugeCollectionWatcher rangesWatcher;
     private GaugeRenderer? renderer;
@@ -73,7 +75,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
 
     public ClamGaugeView()
     {
-        rangesWatcher = new GaugeCollectionWatcher(InvalidateSurface);
+        rangesWatcher = new GaugeCollectionWatcher(OnRangesCollectionChanged);
         rangesWatcher.Watch(Ranges);
     }
 
@@ -226,6 +228,12 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         view.InvalidateSurface();
     }
 
+    private void OnRangesCollectionChanged()
+    {
+        RequireUiThread();
+        InvalidateSurface();
+    }
+
     private static void OnFontFamilyChanged(BindableObject bindable, object oldValue, object newValue)
     {
         var view = (ClamGaugeView)bindable;
@@ -250,26 +258,44 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         view.InvalidateSurface();
     }
 
-    private static bool ValidateNotNull(object? value, string name) => value is not null ? true : throw new ArgumentNullException(name);
-
-    private static bool ValidateFormat(object? value)
+    private void RequireUiThread()
     {
+        if (!disposed && (FindDispatcher() is { IsDispatchRequired: true }))
+        {
+            throw new InvalidOperationException("Gauge changes must run on the UI thread.");
+        }
+    }
+
+    private IDispatcher? FindDispatcher() =>
+        (Handler is null) && (Application.Current is null) && (Microsoft.Maui.Dispatching.Dispatcher.GetForCurrentThread() is null) ? null : Dispatcher;
+
+    private static bool ValidateThread(BindableObject bindable)
+    {
+        ((ClamGaugeView)bindable).RequireUiThread();
+        return true;
+    }
+
+    private static bool ValidateNotNull(BindableObject bindable, object? value, string name) => ValidateThread(bindable) && (value is not null ? true : throw new ArgumentNullException(name));
+
+    private static bool ValidateFormat(BindableObject bindable, object? value)
+    {
+        _ = ValidateThread(bindable);
         _ = GaugeTextFormat.Parse((string?)value).Format(0d, CultureInfo.InvariantCulture);
         return true;
     }
 
-    private static bool ValidateFinite(object? value, string name) =>
-        ((value is double number) && Double.IsFinite(number)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a finite value.");
+    private static bool ValidateFinite(BindableObject bindable, object? value, string name) =>
+        ValidateThread(bindable) && (((value is double number) && Double.IsFinite(number)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a finite value."));
 
-    private static bool ValidateSweepAngle(object? value, string name) =>
-        ((value is double angle) && (angle > 0) && (angle <= 360)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be greater than 0 and at most 360.");
+    private static bool ValidateSweepAngle(BindableObject bindable, object? value, string name) =>
+        ValidateThread(bindable) && (((value is double angle) && (angle > 0) && (angle <= 360)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be greater than 0 and at most 360."));
 
-    private static bool ValidatePositive(object? value, string name) =>
-        ((value is double number) && Double.IsFinite(number) && (number > 0)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a positive finite value.");
+    private static bool ValidatePositive(BindableObject bindable, object? value, string name) =>
+        ValidateThread(bindable) && (((value is double number) && Double.IsFinite(number) && (number > 0)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a positive finite value."));
 
-    private static bool ValidateNonNegative(object? value, string name) =>
-        ((value is double number) && Double.IsFinite(number) && (number >= 0)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a finite value of zero or more.");
+    private static bool ValidateNonNegative(BindableObject bindable, object? value, string name) =>
+        ValidateThread(bindable) && (((value is double number) && Double.IsFinite(number) && (number >= 0)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be a finite value of zero or more."));
 
-    private static bool ValidateDuration(object? value, string name) =>
-        ((value is int number) && (number >= 0)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be zero or more.");
+    private static bool ValidateDuration(BindableObject bindable, object? value, string name) =>
+        ValidateThread(bindable) && (((value is int number) && (number >= 0)) ? true : throw new ArgumentOutOfRangeException(name, value, "The value must be zero or more."));
 }

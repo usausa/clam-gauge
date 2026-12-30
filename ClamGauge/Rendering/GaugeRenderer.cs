@@ -69,7 +69,8 @@ internal sealed class GaugeRenderer : IDisposable
 
         if (state.LabelConverter is { } converter)
         {
-            return converter.Convert(value, typeof(string), null, CultureInfo.CurrentCulture) as string ?? String.Empty;
+            var label = converter.Convert(value, typeof(string), null, CultureInfo.CurrentCulture);
+            return (label == Binding.DoNothing) || (label == BindableProperty.UnsetValue) ? String.Empty : Convert.ToString(label, CultureInfo.CurrentCulture) ?? String.Empty;
         }
 
         return FormatNumber(state.LabelFormat, value);
