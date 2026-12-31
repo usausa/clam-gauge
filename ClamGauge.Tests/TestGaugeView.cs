@@ -9,7 +9,7 @@ internal sealed class TestGaugeView : ClamGaugeView
 
     public int Invalidations => ((TestViewHandler)Handler!).Invalidations;
 
-    public void Attach() => Handler = new TestViewHandler();
+    public void Attach(bool animationsEnabled = true) => Handler = new TestViewHandler { AnimationsEnabled = animationsEnabled };
 
     public void FinishAnimations()
     {

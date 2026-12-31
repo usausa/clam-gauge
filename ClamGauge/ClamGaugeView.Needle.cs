@@ -106,13 +106,7 @@ public partial class ClamGaugeView
         InvalidateSurface();
     }
 
-    private void OnNeedleFinished(double value, bool canceled)
-    {
-        if (!canceled)
-        {
-            OnNeedleFrame(Value);
-        }
-    }
+    private void OnNeedleFinished(double value, bool canceled) => OnNeedleFrame(Value);
 
     private void CompleteNeedleAnimation()
     {

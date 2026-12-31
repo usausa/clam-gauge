@@ -84,6 +84,25 @@ public sealed class ClamGaugeViewNeedleTests
         Assert.Equal(second, view.DisplayValue);
     }
 
+    [Theory]
+    [InlineData(75.29, 17.55)]
+    [InlineData(95, 9.3)]
+    [InlineData(79.4, 30.7)]
+    public void TheExactValueIsShownWhenTheDeviceTurnsAnimationsOff(double first, double second)
+    {
+        // Arrange
+        using var view = new TestGaugeView();
+        view.Value = first;
+        view.Attach(false);
+
+        // Act
+        view.Value = second;
+        view.FinishAnimations();
+
+        // Assert
+        Assert.Equal(second, view.DisplayValue);
+    }
+
     [Fact]
     public void ANewValueDuringTheAnimationStartsFromTheCurrentPosition()
     {
