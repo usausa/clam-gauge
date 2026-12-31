@@ -6,7 +6,7 @@ public sealed class GaugeRange : Element
 {
     public static readonly BindableProperty StartValueProperty = BindableProperty.Create(nameof(StartValue), typeof(double), typeof(GaugeRange), 0d, validateValue: static (bindable, _) => ValidateChange(bindable), propertyChanged: OnSegmentChanged);
     public static readonly BindableProperty EndValueProperty = BindableProperty.Create(nameof(EndValue), typeof(double), typeof(GaugeRange), 0d, validateValue: static (bindable, _) => ValidateChange(bindable), propertyChanged: OnSegmentChanged);
-    public static readonly BindableProperty StartColorProperty = BindableProperty.Create(nameof(StartColor), typeof(Color), typeof(GaugeRange), Colors.Transparent, validateValue: static (bindable, value) => ValidateChange(bindable) && (value is not null ? true : throw new ArgumentNullException(nameof(StartColor))), propertyChanged: OnSegmentChanged);
+    public static readonly BindableProperty StartColorProperty = BindableProperty.Create(nameof(StartColor), typeof(Color), typeof(GaugeRange), Colors.Transparent, validateValue: static (bindable, value) => ValidateNotNull(bindable, value, nameof(StartColor)), propertyChanged: OnSegmentChanged);
     public static readonly BindableProperty EndColorProperty = BindableProperty.Create(nameof(EndColor), typeof(Color), typeof(GaugeRange), validateValue: static (bindable, _) => ValidateChange(bindable), propertyChanged: OnSegmentChanged);
 
     internal event Action? Changing;
@@ -44,6 +44,8 @@ public sealed class GaugeRange : Element
         ((GaugeRange)bindable).Changing?.Invoke();
         return true;
     }
+
+    private static bool ValidateNotNull(BindableObject bindable, object? value, string name) => ValidateChange(bindable) && (value is not null ? true : throw new ArgumentNullException(name));
 
     private static void OnSegmentChanged(BindableObject bindable, object oldValue, object newValue)
     {
