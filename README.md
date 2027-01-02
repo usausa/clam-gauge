@@ -1,10 +1,10 @@
-# ClamGauge - Circular gauge for .NET MAUI Android
+# ClamGauge - Circular gauge for .NET MAUI Android and iOS
 
 [![NuGet](https://img.shields.io/nuget/v/ClamGauge.svg)](https://www.nuget.org/packages/ClamGauge/)
 
 ## 🐚 What is this?
 
-A .NET MAUI circular gauge for Android drawn with SkiaSharp on a single canvas.  
+A .NET MAUI circular gauge for Android and iOS drawn with SkiaSharp on a single canvas.  
 Face, bezels, arc, colored ranges, ticks, labels, center value and needle are all bindable properties, and the needle moves to a new value with an animation.  
 
 | 🌈 Gradient band | 💧 Percent labels | 🎨 Colored ranges |

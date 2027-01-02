@@ -11,7 +11,9 @@ public sealed class GaugeMenuViewModel : AppViewModelBase
 
     protected override Task OnNotifyBackAsync()
     {
+#if ANDROID
         AndroidHelper.MoveTaskToBack();
+#endif
         return Task.CompletedTask;
     }
 
