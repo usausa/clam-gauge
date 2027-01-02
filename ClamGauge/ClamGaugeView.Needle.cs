@@ -102,7 +102,7 @@ public partial class ClamGaugeView
             displayValueInitialized = true;
             this.AbortAnimation(NeedleAnimationName);
             DisplayValue = value;
-            InvalidateSurface();
+            InvalidateCanvas();
             return;
         }
 
@@ -112,7 +112,7 @@ public partial class ClamGaugeView
     private void OnNeedleFrame(double value)
     {
         DisplayValue = value;
-        InvalidateSurface();
+        InvalidateCanvas();
     }
 
     private void OnNeedleFinished(double value, bool canceled) => OnNeedleFrame(Value);

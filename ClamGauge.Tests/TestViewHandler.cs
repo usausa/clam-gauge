@@ -10,7 +10,7 @@ internal sealed class TestViewHandler : IViewHandler
 
     public object? ContainerView => null;
 
-    public object? PlatformView => null;
+    public object? PlatformView { get; set; } = new();
 
     public IView? VirtualView { get; private set; }
 
@@ -49,6 +49,11 @@ internal sealed class TestViewHandler : IViewHandler
     {
         if (command == "InvalidateSurface")
         {
+            if (PlatformView is null)
+            {
+                throw new InvalidOperationException();
+            }
+
             Invalidations++;
         }
     }

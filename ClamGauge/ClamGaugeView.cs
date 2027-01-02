@@ -75,7 +75,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
 
     public ClamGaugeView()
     {
-        rangesWatcher = new GaugeCollectionWatcher(OnRangesCollectionChanged, RequireUiThread, InvalidateSurface);
+        rangesWatcher = new GaugeCollectionWatcher(OnRangesCollectionChanged, RequireUiThread, InvalidateCanvas);
         rangesWatcher.Watch(Ranges);
     }
 
@@ -124,7 +124,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
             rangesWatcher.Activate();
         }
 
-        InvalidateSurface();
+        InvalidateCanvas();
     }
 
     //--------------------------------------------------------------------------------
@@ -217,7 +217,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
     {
         var view = (ClamGaugeView)bindable;
         view.renderState = null;
-        view.InvalidateSurface();
+        view.InvalidateCanvas();
     }
 
     private static void OnRangesChanged(BindableObject bindable, object oldValue, object newValue)
@@ -225,13 +225,21 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         var view = (ClamGaugeView)bindable;
         view.rangesWatcher.Watch(newValue);
         view.renderState = null;
-        view.InvalidateSurface();
+        view.InvalidateCanvas();
+    }
+
+    private void InvalidateCanvas()
+    {
+        if (Handler?.PlatformView is not null)
+        {
+            InvalidateSurface();
+        }
     }
 
     private void OnRangesCollectionChanged()
     {
         RequireUiThread();
-        InvalidateSurface();
+        InvalidateCanvas();
     }
 
     private static void OnFontFamilyChanged(BindableObject bindable, object oldValue, object newValue)
@@ -239,7 +247,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         var view = (ClamGaugeView)bindable;
         view.renderer?.Dispose();
         view.renderer = null;
-        view.InvalidateSurface();
+        view.InvalidateCanvas();
     }
 
     private static void OnLabelFormatChanged(BindableObject bindable, object oldValue, object newValue)
@@ -247,7 +255,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         var view = (ClamGaugeView)bindable;
         view.labelFormat = null;
         view.renderState = null;
-        view.InvalidateSurface();
+        view.InvalidateCanvas();
     }
 
     private static void OnValueFormatChanged(BindableObject bindable, object oldValue, object newValue)
@@ -255,7 +263,7 @@ public partial class ClamGaugeView : SKCanvasView, IDisposable
         var view = (ClamGaugeView)bindable;
         view.valueFormat = null;
         view.renderState = null;
-        view.InvalidateSurface();
+        view.InvalidateCanvas();
     }
 
     private void RequireUiThread()

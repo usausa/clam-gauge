@@ -35,6 +35,26 @@ public sealed class ClamGaugeViewNeedleTests
     }
 
     [Fact]
+    public void ClosingWhileTheNeedleMovesEndsTheMove()
+    {
+        // Arrange
+        using var view = new TestGaugeView();
+        view.Value = 60;
+        view.Attach();
+        view.Value = 80;
+
+        // Assert
+        Assert.Equal(60, view.DisplayValue);
+
+        // Act
+        ((TestViewHandler)view.Handler!).PlatformView = null;
+        view.Handler = null;
+
+        // Assert
+        Assert.Equal(80, view.DisplayValue);
+    }
+
+    [Fact]
     public void AZeroFromTheApplicationIsTheFirstValue()
     {
         AssertNeedleMoves(static view => view.Value = 0, static view => view.Value = 60);
