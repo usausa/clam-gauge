@@ -86,9 +86,18 @@ public partial class ClamGaugeView
     private static void OnValueChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ClamGaugeView)bindable).MoveNeedle((double)newValue);
 
+    static partial void ApplyReduceMotion(ref bool enabled);
+
+    private static bool IsMotionEnabled()
+    {
+        var enabled = true;
+        ApplyReduceMotion(ref enabled);
+        return enabled;
+    }
+
     private void MoveNeedle(double value)
     {
-        if (disposed || !displayValueInitialized || (AnimationDuration <= 0) || (Handler is null) || !Double.IsFinite(DisplayValue) || !Double.IsFinite(value))
+        if (disposed || !displayValueInitialized || (AnimationDuration <= 0) || (Handler is null) || !Double.IsFinite(DisplayValue) || !Double.IsFinite(value) || !IsMotionEnabled())
         {
             displayValueInitialized = true;
             this.AbortAnimation(NeedleAnimationName);

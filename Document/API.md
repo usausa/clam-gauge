@@ -95,7 +95,7 @@ Labels with empty text are skipped.
 | `NeedleLeftColor`, `NeedleRightColor` | `Color` | `#CC2828`, `#EE3C3C` | ✓ | Halves on the left and the right of the needle axis |
 | `PivotRadius` | `double` | `8` | ✓ | Round cap over the center |
 | `PivotColor` | `Color` | `#CC2828` | ✓ | Color of the cap, with a lighter highlight of the same alpha toward the top left |
-| `AnimationDuration` | `int` | `300` | ✓ | Milliseconds the needle takes to reach a new value; `0` moves it at once |
+| `AnimationDuration` | `int` | `300` | ✓ | Milliseconds the needle takes to reach a new value; `0` moves it at once, and so do the animator settings of Android and Reduce Motion of iOS when they turn animations off |
 | `AnimationEasing` | `Easing` | `CubicOut` | ✓ | Easing of the needle animation |
 
 The first value given by the application, zero included, values set while the view has no handler, and changes to or from `NaN` or an infinity are shown at once.  
